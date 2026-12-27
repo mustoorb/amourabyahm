@@ -23,11 +23,13 @@ const spiralImages = [
 const whatsapp = WHATSAPP_NUMBER ? `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WHATSAPP_MESSAGE)}` : '#enquire';
 const waAttrs = WHATSAPP_NUMBER ? { target: '_blank', rel: 'noopener' } : {};
 const pad = (n: number) => String(n).padStart(2, '0');
+// Placeholder quotes and collections stay hidden until sales.sample is false.
+const showSales = !sales.sample;
 const sections = [
   ['#stories', 'Stories'],
-  ['#words', 'Kind words'],
+  ...(showSales ? [['#words', 'Kind words']] : []),
   ['#where', 'Places'],
-  ['#packages', 'Collections'],
+  ...(showSales ? [['#packages', 'Collections']] : []),
   ['#process', 'How we work'],
   ['#enquire', 'Enquire'],
 ];
@@ -57,17 +59,25 @@ const sections = [
       <span class="display display--sm">See every story <span aria-hidden="true">→</span></span>
     </a>
 
-    <section class="band" id="words" aria-label="Kind words">
-      <Quotes />
-    </section>
+    {
+      showSales && (
+        <section class="band" id="words" aria-label="Kind words">
+          <Quotes />
+        </section>
+      )
+    }
 
     <section class="band" id="where" aria-label="Where we’ve been">
       <Globe />
     </section>
 
-    <section class="band" id="packages" aria-label="Collections">
-      <Packages />
-    </section>
+    {
+      showSales && (
+        <section class="band" id="packages" aria-label="Collections">
+          <Packages />
+        </section>
+      )
+    }
 
     <section class="band" id="process" aria-label="How we work">
       <div class="process__head">
@@ -126,7 +136,6 @@ const sections = [
 
   .band { max-width: 1560px; margin: 0 auto; padding: 16vh var(--gutter) 0; scroll-margin-top: 130px; }
 
-  .sample { color: #e9c08f; border: 1px dashed rgba(233, 192, 143, 0.5); padding: 5px 10px; border-radius: 999px; font-size: 9.5px; }
 
 
   .process__head { display: grid; gap: 14px; margin-bottom: 48px; }

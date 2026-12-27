@@ -8,7 +8,6 @@ const { packages, packagesNote, offer } = sales;
 
 <div class="pk" data-pk>
   <header class="pk__head">
-    {sales.sample && <span class="sample label">Sample collections — replace in src/data.js</span>}
     <p class="label label--dim">Collections</p>
     <h2 class="display pk__title">Three ways to keep it.</h2>
     <p class="label pk__booking"><span class="pk__dot" aria-hidden="true"></span> Now booking {offer.bookingYear} · {offer.note}</p>
@@ -50,7 +49,6 @@ const { packages, packagesNote, offer } = sales;
   .pk__title { font-size: clamp(3rem, 7vw, 6.5rem); }
   .pk__booking { display: flex; align-items: center; gap: 10px; color: var(--ink); }
   .pk__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--rose); box-shadow: 0 0 12px var(--rose); }
-  .sample { color: #e9c08f; border: 1px dashed rgba(233, 192, 143, 0.5); padding: 5px 10px; border-radius: 999px; font-size: 9.5px; }
 
   .pk__row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; align-items: stretch; }
   .pk__card {

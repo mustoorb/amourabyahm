@@ -215,6 +215,7 @@ export const studio = {
  * then set `sample: false` — while it's true, the page marks these blocks as samples.
  */
 export const sales = {
+  /** While true, the quotes and collections below are placeholders and stay off the site. */
   sample: true,
   headline: 'Your day, kept the way it felt.',
   subline: 'Wedding films & photographs between Paris and Dubai — and anywhere love takes you.',

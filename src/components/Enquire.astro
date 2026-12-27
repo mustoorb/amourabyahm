@@ -51,13 +51,17 @@ const whatsapp = WHATSAPP_NUMBER ? `https://wa.me/${WHATSAPP_NUMBER}?text=${enco
         <option>Photography</option>
       </select>
     </div>
-    <div class="field field--wide">
-      <label for="f-package" class="label">Collection</label>
-      <select id="f-package" name="package">
-        <option value="undecided" selected>Not sure yet — help us choose</option>
-        {sales.packages.map((p) => <option value={p.id}>{p.name} · from {p.priceFrom}</option>)}
-      </select>
-    </div>
+    {
+      !sales.sample && (
+        <div class="field field--wide">
+          <label for="f-package" class="label">Collection</label>
+          <select id="f-package" name="package">
+            <option value="undecided" selected>Not sure yet — help us choose</option>
+            {sales.packages.map((p) => <option value={p.id}>{p.name} · from {p.priceFrom}</option>)}
+          </select>
+        </div>
+      )
+    }
     <div class="field field--wide">
       <label for="f-message" class="label">Tell us about your day <span class="opt">optional</span></label>
       <textarea id="f-message" name="message" rows="3" placeholder="The people, the place, the feeling you want to keep…"></textarea>
@@ -131,7 +135,7 @@ const whatsapp = WHATSAPP_NUMBER ? `https://wa.me/${WHATSAPP_NUMBER}?text=${enco
   /** The enquiry written out as a WhatsApp message; empty answers are left out. */
   const buildBrief = (form) => {
     const value = (name) => form.elements[name].value.trim();
-    const choice = (name) => form.elements[name].selectedOptions[0].textContent.trim();
+    const choice = (name) => form.elements[name]?.selectedOptions[0].textContent.trim(); // Collection may be hidden
     const lines = [
       ['Names', value('names')],
       ['Date', value('date')],

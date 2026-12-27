@@ -120,7 +120,7 @@ Order is newest wedding first (by **wedding date**). Where each story appears:
 2. **Memory Corridor, scroll-driven** (`src/components/CorridorScroll.astro`): the stage is pinned while you scroll, and each scroll step moves the camera one frame. There's one cover plus one moment (its film if it has one) per featured story.
    - **Touch:** native scroll-snap with `scroll-snap-stop`, so one swipe moves one frame.
    - **Mouse/trackpad:** smooth-scrolled (Lenis) with a gentle, direction-aware snap.
-   - "Skip to collections" jumps past it.
+   - "Skip the gallery" jumps past it.
 3. **Section menu** (Stories · Kind words · Collections · How we work · Enquire): pinned under the header once you're past the corridor, and it highlights where you are.
 4. **Kind words** (`Quotes.astro`) → **Where we've been** (`Globe.astro`) → **Collections** (`Packages.astro`) → **How we work** → **Enquiry form** (`Enquire.astro`).
    - **Where we've been** shows live counts (weddings covered · countries · places), worked out from the stories, so they update on every rebuild. Next to them is a dotted 3D globe (`src/scripts/globe.js`) with a pin for every place.
@@ -131,11 +131,11 @@ Order is newest wedding first (by **wedding date**). Where each story appears:
    - WhatsApp floats one tap away.
 
 To finish it:
-1. **Sample content:** quotes, stats, venues and the three collections are placeholders in `src/data.js` → `sales`. Replace them, then set `sample: false` to remove the dashed "Sample" tags.
-2. **WhatsApp:** set `PUBLIC_WHATSAPP_NUMBER` (digits, international format) in Netlify env vars, or in `src/lib/config.js`. Until then, WhatsApp buttons go to the form.
+1. **Sample content:** quotes, stats, venues and the three collections are placeholders in `src/data.js` → `sales`. They are hidden (sections, menu links and the form's Collection field) while `sample: true`. Replace them, then set `sample: false` to show them.
+2. **WhatsApp:** the number is in `src/lib/config.js` (or override it with `PUBLIC_WHATSAPP_NUMBER`). Sending the enquiry form also opens WhatsApp with the brief filled in; the couple taps send.
 3. **Enquiries:** the form uses **Netlify Forms**. In Netlify → Forms, make sure form detection is enabled, then add an email notification so each enquiry reaches your inbox. Submissions only work on the deployed site, not in local dev.
 
-`/lab/home-v2` keeps the earlier three-act preview for reference, and `/lab/corridor` keeps the full-screen corridor with its tuning panel.
+`/lab/corridor` keeps the full-screen corridor with its tuning panel.
 
 ## Not in this repo
 

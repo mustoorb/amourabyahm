@@ -5,7 +5,6 @@ import { sales } from '../data.js';
 ---
 
 <div class="words" data-words>
-  {sales.sample && <span class="sample label">Sample quotes — replace in src/data.js</span>}
   <div class="words__stack" data-words-stack>
     {
       sales.quotes.map((q, i) => (
@@ -33,7 +32,6 @@ import { sales } from '../data.js';
   .words__dots button { width: 44px; height: 32px; display: grid; place-items: center; }
   .words__dots button::before { content: ''; width: 26px; height: 2px; border-radius: 2px; background: var(--line-2); transition: background 0.5s var(--ease), width 0.5s var(--ease); }
   .words__dots button[aria-selected='true']::before { background: var(--rose); width: 34px; }
-  .sample { color: #e9c08f; border: 1px dashed rgba(233, 192, 143, 0.5); padding: 5px 10px; border-radius: 999px; font-size: 9.5px; }
   @media (max-width: 760px) {
     .words__text { font-size: clamp(1.6rem, 7.4vw, 2.2rem); }
   }
