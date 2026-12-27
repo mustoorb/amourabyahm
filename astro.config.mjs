@@ -7,7 +7,7 @@ import { defineConfig } from 'astro/config';
 import { SANITY_API_VERSION, SANITY_DATASET, SANITY_PROJECT_ID } from './src/lib/config.js';
 
 // TODO: set the real domain — used for canonical URLs, OG tags and the sitemap.
-const SITE = process.env.SITE_URL || 'https://example.com';
+const SITE = process.env.SITE_URL || 'https://amourabyahm.netlify.app';
 
 /** /admin: embedded Sanity Studio once a project id is set; a setup note until then. */
 const studio = SANITY_PROJECT_ID

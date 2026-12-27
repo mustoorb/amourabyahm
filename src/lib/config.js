@@ -16,11 +16,8 @@ export const SANITY_DATASET = read('PUBLIC_SANITY_DATASET', 'production');
 /** Sanity API version (a date string; pin it so query behaviour never shifts under you). */
 export const SANITY_API_VERSION = '2025-01-01';
 
-/**
- * Where every "Let's Talk" button goes — the Amoura chat.
- * TODO: set the real chat URL. Until then it points at the contact block on /about.
- */
-export const AMOURA_CHAT_URL = read('PUBLIC_AMOURA_CHAT_URL', '/about#contact');
+/** Where every "Let's Talk" button goes: the enquiry form, which also opens WhatsApp. */
+export const AMOURA_CHAT_URL = read('PUBLIC_AMOURA_CHAT_URL', '/#enquire');
 
 /**
  * WhatsApp number for the "WhatsApp" buttons and the enquiry brief, international format,

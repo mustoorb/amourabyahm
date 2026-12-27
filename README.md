@@ -103,8 +103,8 @@ Order is newest wedding first (by **wedding date**). Where each story appears:
    - Add stories at `/admin`.
 2. Delete the demo `makeArchive()` filler from `src/data.js` (it's unused once Sanity is on).
 3. Replace the About copy and people in `src/data.js` (`studio`). They're placeholders.
-4. Set the real **`AMOURA_CHAT_URL`**. Until then, “Let’s Talk” points to `/about#contact`.
-5. Set the real **domain** (`SITE_URL` env var in Netlify → Site configuration → Environment variables, or edit `astro.config.mjs`).
+4. “Let’s Talk” goes to the enquiry form (`AMOURA_CHAT_URL`, default `/#enquire`).
+5. When you buy a **domain**, set it (default is the `netlify.app` address: `SITE_URL` env var in Netlify → Site configuration → Environment variables, or edit `astro.config.mjs`).
 6. **Deploy on Netlify:** Add new site → Import from Git → pick `amourabyahm`, branch `main`. `netlify.toml` already sets the build command (`npm run build`), the publish directory (`dist`) and Node 22, so leave those fields as detected. The output is fully static (no adapter or functions). The Studio uses hash routing, so `/admin` is a static page too.
 7. Optional: add a Sanity webhook that calls a Netlify build hook (Site configuration → Build & deploy → Build hooks), so CMS edits auto-publish.
 8. Add analytics (e.g. Netlify Analytics), then do a final a11y/perf pass.
@@ -136,6 +136,10 @@ To finish it:
 3. **Enquiries:** the form uses **Netlify Forms**. In Netlify → Forms, make sure form detection is enabled, then add an email notification so each enquiry reaches your inbox. Submissions only work on the deployed site, not in local dev.
 
 `/lab/corridor` keeps the full-screen corridor with its tuning panel.
+
+## AHM Studios content
+
+The same admin also holds the content for the separate AHM Studios site: reels & results, projects and site settings (`src/schemaTypes/ahm.js`). That site reads it straight from Sanity when a visitor opens the page, so publishing updates it without a deploy. Its address must be listed in Sanity → API → CORS origins (no credentials needed).
 
 ## Not in this repo
 
