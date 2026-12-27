@@ -1,13 +1,15 @@
 ---
 // Short enquiry form, handled by Netlify Forms (no server code): submissions appear in
 // Netlify → Forms, with email notifications if you switch them on there.
+// When WHATSAPP_NUMBER is set, sending also opens WhatsApp with the same details written out
+// as a brief. The couple still has to tap send there: a website can't message for them.
 import { sales } from '../data.js';
 import { WHATSAPP_MESSAGE, WHATSAPP_NUMBER } from '../lib/config.js';
 
 const whatsapp = WHATSAPP_NUMBER ? `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WHATSAPP_MESSAGE)}` : null;
 ---
 
-<div class="enquire" data-enquire>
+<div class="enquire" data-enquire data-whatsapp={WHATSAPP_NUMBER || undefined}>
   <form name="enquiry" method="POST" data-netlify="true" netlify-honeypot="company" class="enquire__form" data-enquire-form novalidate>
     <input type="hidden" name="form-name" value="enquiry" />
     <p class="enquire__trap" aria-hidden="true"><label>Company <input name="company" tabindex="-1" autocomplete="off" /></label></p>
@@ -69,6 +71,7 @@ const whatsapp = WHATSAPP_NUMBER ? `https://wa.me/${WHATSAPP_NUMBER}?text=${enco
         ) : null
       }
     </div>
+    {whatsapp && <p class="enquire__note field--wide">WhatsApp will open with your details filled in. Just tap send there too.</p>}
     <p class="enquire__status label" data-enquire-status role="status" aria-live="polite"></p>
   </form>
 
@@ -76,6 +79,14 @@ const whatsapp = WHATSAPP_NUMBER ? `https://wa.me/${WHATSAPP_NUMBER}?text=${enco
     <p class="label label--dim">Received</p>
     <p class="display display--md">Thank you — we’ll write back within a day.</p>
     <p class="muted">Keep an eye on your inbox (and the spam folder, just in case).</p>
+    {
+      whatsapp && (
+        <div class="enquire__wa">
+          <p class="muted">Didn’t get to send the WhatsApp message? Your details are ready to go.</p>
+          <a class="pill pill--rose" href={whatsapp} target="_blank" rel="noopener" data-enquire-wa>Send on WhatsApp <span aria-hidden="true">→</span></a>
+        </div>
+      )
+    }
   </div>
 </div>
 
@@ -101,6 +112,8 @@ const whatsapp = WHATSAPP_NUMBER ? `https://wa.me/${WHATSAPP_NUMBER}?text=${enco
   .enquire__actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
   .enquire__send { height: 48px; padding: 0 26px; }
   .enquire__send[disabled] { opacity: 0.6; }
+  .enquire__note { margin: 0; font-size: 14px; color: var(--ink-3); }
+  .enquire__wa { display: grid; gap: 14px; justify-items: start; margin-top: 10px; }
   .enquire__status { grid-column: 1 / -1; min-height: 1.4em; margin: 0; }
   .enquire__status.is-error { color: #e9a097; }
   .enquire__done { display: grid; gap: 14px; padding: 40px 0; outline: none; }
@@ -115,12 +128,32 @@ const whatsapp = WHATSAPP_NUMBER ? `https://wa.me/${WHATSAPP_NUMBER}?text=${enco
 <script>
   import { onPage } from '../scripts/lifecycle.js';
 
+  /** The enquiry written out as a WhatsApp message; empty answers are left out. */
+  const buildBrief = (form) => {
+    const value = (name) => form.elements[name].value.trim();
+    const choice = (name) => form.elements[name].selectedOptions[0].textContent.trim();
+    const lines = [
+      ['Names', value('names')],
+      ['Date', value('date')],
+      ['Venue / city', value('venue')],
+      ['Guests', choice('guests')],
+      ['Looking for', choice('service')],
+      ['Collection', choice('package')],
+      ['Email', value('email')],
+      ['Phone', value('phone')],
+      ['About the day', value('message').slice(0, 1500)],
+    ];
+    return ['*New wedding enquiry — amoura*', '', ...lines.filter(([, v]) => v).map(([k, v]) => `*${k}:* ${v}`)].join('\n');
+  };
+
   onPage(() => {
     const root = document.querySelector('[data-enquire]');
     if (!root) return;
     const form = root.querySelector('[data-enquire-form]');
     const status = root.querySelector('[data-enquire-status]');
     const done = root.querySelector('[data-enquire-done]');
+    const waLink = root.querySelector('[data-enquire-wa]');
+    const number = root.dataset.whatsapp;
     const send = form.querySelector('[type="submit"]');
 
     const onSubmit = async (e) => {
@@ -142,15 +175,25 @@ const whatsapp = WHATSAPP_NUMBER ? `https://wa.me/${WHATSAPP_NUMBER}?text=${enco
       status.textContent = 'Sending…';
       send.disabled = true;
       try {
-        const res = await fetch('/', {
+        // keepalive: the request must survive the phone switching to the WhatsApp app.
+        const saving = fetch('/', {
           method: 'POST',
+          keepalive: true,
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
           body: new URLSearchParams(new FormData(form)).toString(),
         });
+        // Opened inside the tap itself, or browsers block it as a pop-up.
+        if (number) {
+          waLink.href = `https://wa.me/${number}?text=${encodeURIComponent(buildBrief(form))}`;
+          window.open(waLink.href, '_blank', 'noopener');
+        }
+        const res = await saving;
         if (!res.ok) throw new Error(String(res.status));
         form.hidden = true;
         done.hidden = false;
         done.focus({ preventScroll: true });
+        // The tall form just vanished, so bring the thank-you back into view.
+        done.scrollIntoView({ block: 'center' });
       } catch {
         status.textContent = 'That didn’t send — please try again, or reach us on WhatsApp.';
         status.classList.add('is-error');
