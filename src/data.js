@@ -190,22 +190,20 @@ export function demoStories() {
   return [...featured, ...makeArchive()];
 }
 
-/** About-page content. TODO: replace with the real studio copy and people. */
+/** About-page content. */
 export const studio = {
   statement: 'We film love the way it feels — not the way it poses.',
   intro: [
-    'amoura is a small wedding film and photography studio working between Paris and Dubai, and anywhere a couple wants us to follow them.',
-    'We work quietly, mostly in available light, and we edit slowly. Every story is shot by the same two people from first look to last dance, so the film and the photographs read as one memory rather than two deliverables.',
+    'amoura is a small wedding film and photography studio based in Colombo, working across Sri Lanka and anywhere a couple wants us to follow them.',
+    'We work quietly, mostly in available light, and we edit slowly, so the film and the photographs read as one memory rather than two deliverables.',
   ],
-  people: [
-    { name: 'Director', role: 'Film · Direction · Edit', city: 'Paris' },
-    { name: 'Photographer', role: 'Photography · Colour', city: 'Dubai' },
-  ],
+  /** e.g. { name: 'Full name', role: 'Film · Edit', city: 'Colombo' }. The section stays hidden while empty. */
+  people: [],
   process: [
     ['Talk', 'A first conversation about you — the day, the people, the feeling you want to keep.'],
     ['Plan', 'Timeline, light, locations. We scout where we can and plan around the golden hour.'],
-    ['Shoot', 'Two of us, unobtrusive, from getting ready to the last song.'],
-    ['Deliver', 'A graded film, a short teaser within a week, and a full, hand-edited photo story.'],
+    ['Shoot', 'Quiet and unobtrusive, from getting ready to the last song.'],
+    ['Deliver', 'A graded film and a full, hand-edited photo story.'],
   ],
 };
 
@@ -218,7 +216,7 @@ export const sales = {
   /** While true, the quotes and collections below are placeholders and stay off the site. */
   sample: true,
   headline: 'Your day, kept the way it felt.',
-  subline: 'Wedding films & photographs between Paris and Dubai — and anywhere love takes you.',
+  subline: 'Wedding films & photographs from Colombo — and anywhere love takes you.',
   quotes: [
     {
       text: 'We have watched our film more times than we can count. It doesn’t look like a wedding video — it feels like being back there.',

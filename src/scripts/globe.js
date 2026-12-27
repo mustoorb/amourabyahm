@@ -1,7 +1,7 @@
 // "Where we've been" globe.
 //
 // A dark, warm dotted globe with a pin for every place we've shot, and soft arcs
-// from the studio bases (Paris, Dubai). Pins are DOM buttons laid over the canvas,
+// from the studio bases. Pins are DOM buttons laid over the canvas,
 // so they're crisp, tappable and accessible; nearby places merge into one numbered
 // pin and split apart as you zoom in.
 

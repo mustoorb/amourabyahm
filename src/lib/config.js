@@ -31,14 +31,12 @@ export const WHATSAPP_MESSAGE = 'Hello amoura — we’re getting married and wo
 /** Brand strings used across the chrome. */
 export const BRAND = {
   name: 'amoura',
-  positioning: 'Wedding films & photographs — Paris · Dubai · anywhere love takes us',
+  positioning: 'Wedding films & photographs — Colombo · anywhere love takes us',
   clocks: [
-    { label: 'Paris', tz: 'Europe/Paris' },
-    { label: 'Dubai', tz: 'Asia/Dubai' },
+    { label: 'Colombo', tz: 'Asia/Colombo' },
   ],
   /** Studio bases — the globe draws arcs from the nearest one to each place. */
   bases: [
-    { label: 'Paris', lat: 48.8566, lng: 2.3522 },
-    { label: 'Dubai', lat: 25.2048, lng: 55.2708 },
+    { label: 'Colombo', lat: 6.9271, lng: 79.8612 },
   ],
 };

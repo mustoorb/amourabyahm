@@ -7,7 +7,7 @@ const external = /^https?:/.test(AMOURA_CHAT_URL);
 const isSelf = AMOURA_CHAT_URL.startsWith('/about');
 ---
 
-<Base title="About" description="amoura is a small wedding film & photography studio working between Paris and Dubai.">
+<Base title="About" description="amoura is a small wedding film & photography studio based in Colombo.">
   <main class="page about">
     <p class="label label--dim" data-reveal>About the studio</p>
     <h1 class="display about__statement" data-reveal style="--d:.06s">{studio.statement}</h1>
@@ -16,7 +16,7 @@ const isSelf = AMOURA_CHAT_URL.startsWith('/about');
       {studio.intro.map((p, i) => <p class="lede" data-reveal style={`--d:${0.1 + i * 0.08}s`}>{p}</p>)}
     </section>
 
-    <section class="about__block">
+    {studio.people.length > 0 && (<section class="about__block">
       <h2 class="label label--dim" data-reveal>The people</h2>
       <ul class="people">
         {
@@ -30,7 +30,7 @@ const isSelf = AMOURA_CHAT_URL.startsWith('/about');
           ))
         }
       </ul>
-    </section>
+    </section>)}
 
     <section class="about__block">
       <h2 class="label label--dim" data-reveal>How we work</h2>
