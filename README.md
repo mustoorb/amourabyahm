@@ -137,12 +137,6 @@ To finish it:
 
 `/lab/corridor` keeps the full-screen corridor with its tuning panel.
 
-## AHM Studios content
-
-The same admin also holds the content for the separate AHM Studios site: reels & results, projects and site settings (`src/schemaTypes/ahm.js`). That site reads it straight from Sanity when a visitor opens the page, so publishing updates it without a deploy. Its address must be listed in Sanity → API → CORS origins (no credentials needed).
-
-**Reel numbers that update themselves:** `scripts/sync-reels.mjs` runs four times a day on GitHub Actions (`.github/workflows/reel-numbers.yml`). It reads each client's public views, likes and comments through Instagram's Business Discovery API and saves them in Sanity. It needs the repository secrets `IG_USER_ID`, `IG_TOKEN` and `SANITY_WRITE_TOKEN`; until they are set it does nothing. Scheduled runs only happen on the repository's **default branch**, and GitHub pauses them after 60 days without a commit (Actions → Reel numbers → Enable).
-
 ## Not in this repo
 
 - The Film-Reel Ribbon concept.
