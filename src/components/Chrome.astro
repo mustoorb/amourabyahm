@@ -152,7 +152,7 @@ const talkAttrs = external ? { target: '_blank', rel: 'noopener' } : {};
     .sound__bars i:nth-child(3) { height: 6px; }
 
     .tabbar {
-      position: fixed; z-index: 61; left: 50%; bottom: max(12px, env(safe-area-inset-bottom));
+      position: fixed; z-index: 61; left: 50%; bottom: calc(max(12px, env(safe-area-inset-bottom)) + var(--host-badge));
       transform: translateX(-50%);
       display: flex; align-items: center; gap: 2px; padding: 4px;
       border-radius: 999px; border: 1px solid var(--line-2);
@@ -169,7 +169,7 @@ const talkAttrs = external ? { target: '_blank', rel: 'noopener' } : {};
 
     /* scrolling down on long pages tucks the chrome away; scrolling up brings it back */
     :global(html.chrome-hidden) .chrome-top--page { transform: translateY(-100%); }
-    :global(html.chrome-hidden) .tabbar { transform: translate(-50%, calc(100% + 24px)); opacity: 0; }
+    :global(html.chrome-hidden) .tabbar { transform: translate(-50%, calc(100% + 24px + var(--host-badge))); opacity: 0; }
   }
   @media (max-width: 350px) {
     .tabbar a { padding: 0 9px; }

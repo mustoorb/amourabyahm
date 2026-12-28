@@ -112,7 +112,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
   @media (max-width: 760px) {
     .cs { --step: 52svh; }
-    .cs__caption { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 70px); right: var(--gutter); max-width: none; gap: 10px; }
+    .cs__caption { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 70px + var(--host-badge)); right: var(--gutter); max-width: none; gap: 10px; }
     .cs__cap-title { font-size: clamp(2.2rem, 10vw, 2.8rem); }
     .cs__cap-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .cs__ticks { display: none; }
