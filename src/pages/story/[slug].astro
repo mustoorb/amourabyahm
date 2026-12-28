@@ -53,7 +53,7 @@ const jsonLd = {
           alt={`${story.title} — cover`}
           fetchpriority="high"
           decoding="async"
-          style={`view-transition-name:${heroName(story.slug)};${story.coverLqip ? `background-image:url(${story.coverLqip})` : ''}`}
+          style={`view-transition-name:${heroName(story.slug)};object-position:${story.coverPos || '50% 50%'};${story.coverLqip ? `background-image:url(${story.coverLqip})` : ''}`}
         />
         {heroFilm && <div class="hero__loop" data-hero-loop data-src={embedUrl(heroFilm, { ambient: true })} />}
       </div>
@@ -120,7 +120,7 @@ const jsonLd = {
     {
       next && next.slug !== story.slug && (
         <a class="next" href={`/story/${next.slug}`} data-cursor="view" data-cursor-label="Next →">
-          <img class="next__img" src={next.coverSm} alt="" loading="lazy" decoding="async" style={`view-transition-name:${heroName(next.slug)}`} />
+          <img class="next__img" src={next.coverSm} alt="" loading="lazy" decoding="async" style={`view-transition-name:${heroName(next.slug)};object-position:${next.coverPos || '50% 50%'}`} />
           <span class="next__shade" aria-hidden="true" />
           <span class="next__text">
             <span class="label">Next story →</span>

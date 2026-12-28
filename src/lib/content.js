@@ -239,10 +239,24 @@ export async function normalizeSanity(docs, builder) {
         coverSm: img(d.cover, 900),
         coverLqip: d.cover.asset?.metadata?.lqip || null,
         coverAspect: coverDims?.aspectRatio || 2 / 3,
+        coverPos: coverPosition(d.cover.hotspot, coverDims?.aspectRatio || 2 / 3),
         media: media.filter(Boolean),
       };
     }),
   );
+}
+
+/**
+ * Which part of the cover stays in view when a wide screen crops it (CSS object-position).
+ * Uses the focus point set on the cover in the admin; without one
+ * the photo stays centred.
+ */
+export function coverPosition(hotspot, aspect) {
+  const pct = (n) => `${Math.round(Math.min(1, Math.max(0, n)) * 100)}%`;
+  if (typeof hotspot?.y === 'number') {
+    return aspect < 1 ? `${pct(hotspot.x ?? 0.5)} ${pct((hotspot.y - 0.15) * 1.6)}` : `${pct(hotspot.x ?? 0.5)} ${pct(hotspot.y)}`;
+  }
+  return '50% 50%';
 }
 
 /** Accepts a bare id or any vimeo/youtube URL. */
