@@ -7,7 +7,7 @@ const env = import.meta.env ?? {};
 const penv = typeof process !== 'undefined' && process.env ? process.env : {};
 const read = (key, fallback) => env[key] || penv[key] || fallback;
 
-/** Sanity project id (public). Leave empty to run on the bundled demo data in src/data.js. */
+/** Sanity project id (public). Every wedding on the site comes from here. */
 export const SANITY_PROJECT_ID = read('PUBLIC_SANITY_PROJECT_ID', 'jtcvm9zo');
 
 /** Sanity dataset name. */

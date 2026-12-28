@@ -368,7 +368,7 @@ export function mountGlobe(host, opts) {
         b.dataset.label = label;
         b.querySelector('.pin__label').textContent = label;
         b._lw = 0; // re-measure
-        b.setAttribute('aria-label', `${label} — ${n} wedding${n > 1 ? 's' : ''}`);
+        b.setAttribute('aria-label', n ? `${label} — ${n} wedding${n > 1 ? 's' : ''}` : label);
       }
       b.querySelector('.pin__count').textContent = n > 1 ? String(n) : '';
       // put the label on whichever side has room; trim it if neither does

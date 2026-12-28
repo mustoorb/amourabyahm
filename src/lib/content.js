@@ -9,11 +9,11 @@
 //   ]
 // }
 //
-// Source: Sanity when SANITY_PROJECT_ID is set, otherwise the demo data in src/data.js.
+// Source: Sanity (SANITY_PROJECT_ID in src/lib/config.js).
 
 import { createClient } from '@sanity/client';
 import { createImageUrlBuilder } from '@sanity/image-url';
-import { demoStories } from '../data.js';
+import { getSite } from './site.js';
 import { parseCoordinates } from './coords.js';
 import { SANITY_API_VERSION, SANITY_DATASET, SANITY_PROJECT_ID } from './config.js';
 
@@ -48,7 +48,7 @@ let cache;
 
 /** All stories, newest first. */
 export async function getStories() {
-  cache ??= (SANITY_PROJECT_ID ? fetchSanity().then(orDemo) : Promise.resolve(demoStories())).then(sortNewest);
+  cache ??= fetchSanity().then(mustHaveStories).then(sortNewest);
   return cache;
 }
 
@@ -92,7 +92,8 @@ export function normalizeLocation(loc) {
 
 /**
  * Places we've shot, for the globe: one entry per place+country, with its weddings
- * (newest first). Stories without a location are simply left off the globe.
+ * (newest first), plus the "Other places" from the Website text page, which have none.
+ * Stories without a location are simply left off the globe.
  */
 export async function getPlaces() {
   const map = new Map();
@@ -103,15 +104,19 @@ export async function getPlaces() {
     if (!map.has(key)) map.set(key, { place: l.place, country: l.country, lat: l.lat, lng: l.lng, stories: [] });
     map.get(key).stories.push({ slug: s.slug, title: s.title, year: s.year, cover: s.coverSm });
   }
+  for (const p of (await getSite()).extraPlaces) {
+    const l = normalizeLocation(p);
+    const key = l && `${l.place}|${l.country}`.toLowerCase();
+    if (l && !map.has(key)) map.set(key, { ...l, stories: [] });
+  }
   return [...map.values()].sort((a, b) => b.stories.length - a.stories.length || a.place.localeCompare(b.place));
 }
 
-/** Live counts for the "Where we've been" section — they update with every rebuild. */
+/** Counts for the "Where we've been" section. The wedding total is typed in the admin; the rest is live. */
 export async function getStats() {
-  const stories = await getStories();
   const places = await getPlaces();
   return {
-    weddings: stories.length,
+    weddings: (await getSite()).weddingsCount,
     countries: new Set(places.map((p) => p.country.toLowerCase())).size,
     places: places.length,
   };
@@ -164,16 +169,15 @@ function sortNewest(stories) {
 }
 
 /**
- * Until the first story is published in Sanity, keep the site looking complete with
- * the demo stories. (An empty result can also mean the dataset isn't Public.)
+ * An empty result means something is wrong (usually the dataset isn't Public), so stop
+ * the build: Netlify then keeps the last good version of the site online.
  */
-function orDemo(stories) {
+function mustHaveStories(stories) {
   if (stories.length) return stories;
-  console.warn(
-    `[amoura] Sanity project "${SANITY_PROJECT_ID}" (${SANITY_DATASET}) returned no published stories — showing demo stories for now. ` +
+  throw new Error(
+    `[amoura] Sanity project "${SANITY_PROJECT_ID}" (${SANITY_DATASET}) returned no published stories. ` +
       'If you have published stories, check the dataset is set to Public in sanity.io/manage → Datasets.',
   );
-  return demoStories();
 }
 
 async function fetchSanity() {

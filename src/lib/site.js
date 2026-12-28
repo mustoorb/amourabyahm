@@ -45,6 +45,9 @@ export function mergeSite(doc, photoUrl = () => null) {
   const steps = list(d.steps).map((s) => ({ title: text(s?.title), text: text(s?.text) })).filter((s) => s.title);
   out.steps = steps.length ? steps : siteDefaults.steps;
 
+  const extra = list(d.extraPlaces).filter((p) => text(p?.place) && text(p?.country));
+  out.extraPlaces = extra.length ? extra : siteDefaults.extraPlaces;
+
   out.people = list(d.people)
     .map((p) => ({ name: text(p?.name), role: text(p?.role), city: text(p?.city), photo: p?.photo?.asset ? photoUrl(p.photo) : null }))
     .filter((p) => p.name);

@@ -1,6 +1,6 @@
 ---
 // "Where we've been": live counts + a globe of every place we've shot.
-// Everything here is computed from the stories (Sanity), so it updates with each rebuild.
+// Places come from the stories; the wedding total and extra places from "Website text" (all Sanity).
 import { BRAND } from '../lib/config.js';
 import { getPlaces, getStats } from '../lib/content.js';
 import { getSite } from '../lib/site.js';
@@ -12,6 +12,8 @@ const byCountry = [...places.reduce((m, p) => m.set(p.country, [...(m.get(p.coun
   (a, b) => b[1].reduce((s, p) => s + p.stories.length, 0) - a[1].reduce((s, p) => s + p.stories.length, 0),
 );
 const json = JSON.stringify({ places, bases: BRAND.bases }).replace(/</g, '\\u003c');
+// "65+" counts up as 65 and keeps its plus.
+const weddings = stats.weddings.match(/^(\d+)(.*)$/) ?? [null, null, stats.weddings];
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 ---
 
@@ -21,8 +23,8 @@ const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
     <h2 class="display where__title">{site.placesTitle}</h2>
     <ul class="where__stats">
       <li>
-        <span class="display where__n" data-count-to={stats.weddings}>{stats.weddings}</span>
-        <span class="label label--dim">{plural(stats.weddings, 'wedding', 'weddings')} covered</span>
+        <span class="display where__n" data-count-to={weddings[1]} data-count-suffix={weddings[2]}>{stats.weddings}</span>
+        <span class="label label--dim">weddings covered</span>
       </li>
       <li>
         <span class="display where__n" data-count-to={stats.countries}>{stats.countries}</span>
@@ -177,7 +179,7 @@ const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
         const step = (now) => {
           const k = Math.min(1, (now - t0) / 1400);
           const e = 1 - Math.pow(1 - k, 3);
-          counters.forEach((c) => (c.textContent = String(Math.round(Number(c.dataset.countTo) * e))));
+          counters.forEach((c) => (c.textContent = Math.round(Number(c.dataset.countTo) * e) + (c.dataset.countSuffix ?? '')));
           if (k < 1) requestAnimationFrame(step);
         };
         requestAnimationFrame(step);
@@ -196,11 +198,11 @@ const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
         .map(
           (p) => `
           <div class="gc__place">
-            <span class="label label--dim">${esc(p.country)} · ${p.stories.length} wedding${p.stories.length > 1 ? 's' : ''}</span>
+            <span class="label label--dim">${esc(p.country)}${p.stories.length ? ` · ${p.stories.length} wedding${p.stories.length > 1 ? 's' : ''}` : ''}</span>
             <span class="gc__title">${esc(p.place)}</span>
-            <ul class="gc__list">${p.stories
+            ${p.stories.length ? '<ul class="gc__list">' : ''}${p.stories
               .map((s) => `<li><a href="/story/${esc(s.slug)}"><img src="${esc(s.cover)}" alt="" loading="lazy" /><span class="gc__name">${esc(s.title)}</span><span class="label label--dim">${s.year ?? ''} →</span></a></li>`)
-              .join('')}</ul>
+              .join('')}${p.stories.length ? '</ul>' : ''}
           </div>`,
         )
         .join('');

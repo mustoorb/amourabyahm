@@ -5,6 +5,7 @@ export const siteDefaults = {
   subline: 'Wedding films & photographs from Colombo — and anywhere love takes you.',
   positioning: 'Wedding films & photographs — Colombo · anywhere love takes us',
   placesTitle: 'Anywhere love takes us.',
+  weddingsCount: '65+',
   stepsTitle: 'Four quiet steps.',
   enquireTitle: 'Tell us about your day.',
   replyTime: 'within a day',
@@ -14,6 +15,8 @@ export const siteDefaults = {
   packagesNote: '',
   aboutStatement: 'We film love the way it feels — not the way it poses.',
   aboutContact: 'Tell us about your day — where, when, and what you want to remember.',
+  // Places on the globe that have no wedding page of their own.
+  extraPlaces: [{ place: 'Singapore', country: 'Singapore', coordinates: '1.3521, 103.8198' }],
   aboutIntro: [
     'amoura is a small wedding film and photography studio based in Colombo, working across Sri Lanka and anywhere a couple wants us to follow them.',
     'We work quietly, mostly in available light, and we edit slowly, so the film and the photographs read as one memory rather than two deliverables.',

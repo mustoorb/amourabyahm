@@ -47,7 +47,7 @@ export const story = defineType({
       type: 'array',
       of: [{ type: 'string' }],
       options: { layout: 'tags' },
-      description: 'Used for Archive filters — e.g. Paris, Dubai, Château, Desert, Destination.',
+      description: 'Used for Archive filters — e.g. Nikah, Mehendi, Sunset, Couple shoot.',
     }),
     defineField({ name: 'description', title: 'Description', type: 'text', rows: 3 }),
     defineField({

@@ -9,7 +9,7 @@ npm run dev       # http://localhost:4321
 npm run build     # static output in dist/
 ```
 
-With no Sanity project configured the site runs on bundled demo stories (`src/data.js`), so it always builds.
+Every wedding comes from Sanity. If Sanity returns none, the build stops and Netlify keeps the last good version online.
 
 ## Routes
 
@@ -17,7 +17,7 @@ With no Sanity project configured the site runs on bundled demo stories (`src/da
 |---|---|
 | `/` | **Home**: spiral opening → scroll-driven Memory Corridor (featured stories) → kind words, stats & venues, collections, how we work, enquiry form. |
 | `/story/<slug>` | **Story** — full-bleed hero, meta, masonry of photos + inline films, lightbox, “Next story →”. One static page per wedding. |
-| `/archive` | **Archive**: every story. On desktop it's an infinite canvas (drag/scroll, pinch or +/− to zoom). Phones get a two-up grid. Filter by tag (`?tag=Paris` is shareable). |
+| `/archive` | **Archive**: every story. On desktop it's an infinite canvas (drag/scroll, pinch or +/− to zoom). Phones get a two-up grid. Filter by tag (`?tag=Sunset` is shareable). |
 | `/about` | **About** — studio, people, process, contact. |
 | `/admin` | **Sanity Studio** — live once `SANITY_PROJECT_ID` is set; a setup note until then. |
 | `/lab` | Hero-gallery concepts (not indexed): corridor tuning panel, scroll-story, memory wall. |
@@ -105,7 +105,7 @@ Headlines, “How we work”, quotes, packages, people, WhatsApp number, email a
    - Set `SANITY_PROJECT_ID` (or `PUBLIC_SANITY_PROJECT_ID`).
    - Under **API → CORS origins**, add `http://localhost:4321` and the production URL (your `*.netlify.app` address and/or custom domain), with credentials allowed.
    - Add stories at `/admin`.
-2. Delete the demo `makeArchive()` filler from `src/data.js` (it's unused once Sanity is on).
+2. Update **Weddings covered** (e.g. 65+) and **Other places you've worked** in /admin → Website text.
 3. Fill in quotes, packages and people at `/admin` → **Website text**.
 4. “Let’s Talk” goes to the enquiry form (`AMOURA_CHAT_URL`, default `/#enquire`).
 5. When you buy a **domain**, set it (default is the `netlify.app` address: `SITE_URL` env var in Netlify → Site configuration → Environment variables, or edit `astro.config.mjs`).
@@ -127,7 +127,7 @@ Headlines, “How we work”, quotes, packages, people, WhatsApp number, email a
    - "Skip the gallery" jumps past it.
 3. **Section menu** (Stories · Kind words · Collections · How we work · Enquire): pinned under the header once you're past the corridor, and it highlights where you are.
 4. **Kind words** (`Quotes.astro`) → **Where we've been** (`Globe.astro`) → **Collections** (`Packages.astro`) → **How we work** → **Enquiry form** (`Enquire.astro`).
-   - **Where we've been** shows live counts (weddings covered · countries · places), worked out from the stories, so they update on every rebuild. Next to them is a dotted 3D globe (`src/scripts/globe.js`) with a pin for every place.
+   - **Where we've been** shows weddings covered (typed in /admin → Website text), and countries and places, worked out from the stories plus "Other places you've worked". Next to them is a dotted 3D globe (`src/scripts/globe.js`) with a pin for every place.
      - Nearby places merge into one numbered pin. Tap it to zoom in, then tap again for a card linking to the weddings there.
      - Soft arcs run from the studio bases (Colombo; set in `BRAND.bases` in `config.js`).
      - The land dots are generated at build time from Natural Earth data (`src/lib/land.js` → `/globe-land.json`). There's no map image anywhere.

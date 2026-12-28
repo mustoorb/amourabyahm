@@ -20,6 +20,16 @@ export const siteContent = defineType({
     str('headline', 'Big headline', 'home', { description: 'The first line people see. If you empty a box, the site goes back to its original wording.' }),
     para('subline', 'Line under the headline', 'home', { rows: 2 }),
     str('placesTitle', 'Title above the globe', 'home'),
+    str('weddingsCount', 'Weddings covered', 'home', { description: 'The total shown next to the globe, e.g. 65+. It includes weddings that have no page on the site, so update it as you go.' }),
+    defineField({
+      name: 'extraPlaces',
+      title: 'Other places you’ve worked',
+      type: 'array',
+      group: 'home',
+      description: 'Shown on the globe next to the places from your weddings. Only add places with no wedding page. If you empty this, the site goes back to Singapore.',
+      of: [defineArrayMember({ type: 'location' })],
+      initialValue: D.extraPlaces.map((p) => ({ _type: 'location', ...p })),
+    }),
     str('stepsTitle', 'Title above “How we work”', 'home', { description: 'Says “Four” by default, so change it if you add or remove a step.' }),
     defineField({
       name: 'steps',
