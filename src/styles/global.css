@@ -1,8 +1,8 @@
 /* amoura — warm, dark, low-contrast. Photos are the colour; accents stay sparse. */
 
-/* Netlify's free plan puts its badge in the bottom right corner. On phones the menu sits above it. */
+/* Netlify's free plan puts its badge in the bottom right corner. The controls there sit above it. */
 :root { --host-badge: 0px; }
-@media (max-width: 860px) { html:has(#nl-badge-frame) { --host-badge: 48px; } }
+html:has(#nl-badge-frame) { --host-badge: 48px; }
 
 :root {
   --bg: #0c0a09;

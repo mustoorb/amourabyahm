@@ -183,7 +183,7 @@ const COPIES = 3; // the canvas world is tiled 3×3 so it wraps seamlessly in ev
   @media (hover: hover) { .chip:hover { color: var(--ink); } }
   .chip[aria-pressed='true'] { background: var(--ink); color: var(--bg); }
 
-  .canvas__zoom { position: absolute; right: var(--gutter); bottom: 88px; z-index: 5; display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(12, 10, 9, 0.55); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid var(--line); }
+  .canvas__zoom { position: absolute; right: var(--gutter); bottom: calc(88px + var(--host-badge)); z-index: 5; display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(12, 10, 9, 0.55); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid var(--line); }
   .zoom { width: 34px; height: 34px; border-radius: 50%; font-size: 16px; color: var(--ink); }
   .zoom--reset { width: auto; padding: 0 12px; font-size: 10px; border-radius: 999px; }
   @media (hover: hover) { .zoom:hover { background: rgba(236, 228, 218, 0.1); } }

@@ -112,7 +112,7 @@ const talkAttrs = external ? { target: '_blank', rel: 'noopener' } : {};
   .nav a:hover, .nav a[aria-current='page'] { color: var(--ink); }
   .nav a[aria-current='page']::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--ink); }
 
-  .view-toggle { position: relative; display: inline-flex; border: 1px solid var(--line-2); border-radius: 999px; padding: 3px; background: rgba(12, 10, 9, 0.4); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .view-toggle { margin-bottom: var(--host-badge); position: relative; display: inline-flex; border: 1px solid var(--line-2); border-radius: 999px; padding: 3px; background: rgba(12, 10, 9, 0.4); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
   .view-toggle a { position: relative; z-index: 1; padding: 8px 16px; border-radius: 999px; color: var(--ink-3); transition: color 0.5s var(--ease); }
   .view-toggle a[aria-current='true'] { color: var(--bg); }
   .view-toggle__thumb { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 999px; background: var(--ink); transition: transform 0.6s var(--ease); }
