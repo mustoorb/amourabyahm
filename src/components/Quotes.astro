@@ -1,24 +1,26 @@
 ---
 // Couple quotes, one at a time: fades between them, auto-advances while on screen,
 // swipe or tap the dots to move. Pauses on hover and for reduced motion.
-import { sales } from '../data.js';
+import { getSite } from '../lib/site.js';
+
+const { quotes } = await getSite();
 ---
 
 <div class="words" data-words>
   <div class="words__stack" data-words-stack>
     {
-      sales.quotes.map((q, i) => (
+      quotes.map((q, i) => (
         <figure class:list={['words__q', { 'is-on': i === 0 }]} data-q aria-hidden={i === 0 ? undefined : 'true'}>
           <blockquote class="display words__text">“{q.text}”</blockquote>
           <figcaption class="label">
-            {q.who} <span class="label--dim">— {q.where}</span>
+            {q.who} {q.where && <span class="label--dim">— {q.where}</span>}
           </figcaption>
         </figure>
       ))
     }
   </div>
-  <div class="words__dots" role="tablist" aria-label="Quotes">
-    {sales.quotes.map((q, i) => <button type="button" role="tab" data-dot={i} aria-selected={i === 0 ? 'true' : 'false'} aria-label={`Quote from ${q.who}`} />)}
+  <div class="words__dots" role="tablist" aria-label="Quotes" hidden={quotes.length < 2}>
+    {quotes.map((q, i) => <button type="button" role="tab" data-dot={i} aria-selected={i === 0 ? 'true' : 'false'} aria-label={`Quote from ${q.who}`} />)}
   </div>
 </div>
 
@@ -29,6 +31,7 @@ import { sales } from '../data.js';
   .words__q:global(.is-on) { opacity: 1; transform: none; filter: none; pointer-events: auto; }
   .words__text { margin: 0; font-size: clamp(1.9rem, 4.2vw, 3.8rem); line-height: 1.12; }
   .words__dots { display: flex; gap: 6px; }
+  .words__dots[hidden] { display: none; }
   .words__dots button { width: 44px; height: 32px; display: grid; place-items: center; }
   .words__dots button::before { content: ''; width: 26px; height: 2px; border-radius: 2px; background: var(--line-2); transition: background 0.5s var(--ease), width 0.5s var(--ease); }
   .words__dots button[aria-selected='true']::before { background: var(--rose); width: 34px; }

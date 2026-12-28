@@ -181,7 +181,7 @@ async function fetchSanity() {
     projectId: SANITY_PROJECT_ID,
     dataset: SANITY_DATASET,
     apiVersion: SANITY_API_VERSION,
-    useCdn: true,
+    useCdn: false, // a rebuild right after publishing must not read the CDN's older copy
   });
   const builder = createImageUrlBuilder({ projectId: SANITY_PROJECT_ID, dataset: SANITY_DATASET });
 

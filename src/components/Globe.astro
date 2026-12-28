@@ -3,7 +3,9 @@
 // Everything here is computed from the stories (Sanity), so it updates with each rebuild.
 import { BRAND } from '../lib/config.js';
 import { getPlaces, getStats } from '../lib/content.js';
+import { getSite } from '../lib/site.js';
 
+const site = await getSite();
 const places = await getPlaces();
 const stats = await getStats();
 const byCountry = [...places.reduce((m, p) => m.set(p.country, [...(m.get(p.country) || []), p]), new Map())].sort(
@@ -16,7 +18,7 @@ const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 <div class="where" data-where>
   <div class="where__copy">
     <p class="label label--dim">Where we’ve been</p>
-    <h2 class="display where__title">Anywhere love takes us.</h2>
+    <h2 class="display where__title">{site.placesTitle}</h2>
     <ul class="where__stats">
       <li>
         <span class="display where__n" data-count-to={stats.weddings}>{stats.weddings}</span>

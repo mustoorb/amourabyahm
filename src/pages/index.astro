@@ -8,10 +8,10 @@ import Packages from '../components/Packages.astro';
 import Quotes from '../components/Quotes.astro';
 import Spiral from '../components/Spiral.astro';
 import Base from '../layouts/Base.astro';
-import { sales, studio } from '../data.js';
-import { WHATSAPP_MESSAGE, WHATSAPP_NUMBER } from '../lib/config.js';
 import { getCorridor, getSpiral, getStories } from '../lib/content.js';
+import { getSite } from '../lib/site.js';
 
+const site = await getSite();
 const all = await getStories();
 const spiral = await getSpiral(); // "Show in spiral" weddings
 const corridor = await getCorridor(); // 8 latest + pinned
@@ -20,16 +20,17 @@ const spiralImages = [
   ...spiral.map((s) => ({ src: s.coverSm, aspect: s.coverAspect })),
   ...spiral.flatMap((s) => s.media.filter((m) => m.type === 'image').slice(0, 2).map((m) => ({ src: m.thumb, aspect: m.aspect }))),
 ].slice(0, 20);
-const whatsapp = WHATSAPP_NUMBER ? `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WHATSAPP_MESSAGE)}` : '#enquire';
-const waAttrs = WHATSAPP_NUMBER ? { target: '_blank', rel: 'noopener' } : {};
+const whatsapp = site.whatsappUrl || '#enquire';
+const waAttrs = site.whatsappUrl ? { target: '_blank', rel: 'noopener' } : {};
 const pad = (n: number) => String(n).padStart(2, '0');
-// Placeholder quotes and collections stay hidden until sales.sample is false.
-const showSales = !sales.sample;
+// These sections exist only once real quotes / packages are published in the admin.
+const showQuotes = site.quotes.length > 0;
+const showPackages = site.packages.length > 0;
 const sections = [
   ['#stories', 'Stories'],
-  ...(showSales ? [['#words', 'Kind words']] : []),
+  ...(showQuotes ? [['#words', 'Kind words']] : []),
   ['#where', 'Places'],
-  ...(showSales ? [['#packages', 'Collections']] : []),
+  ...(showPackages ? [['#packages', 'Packages']] : []),
   ['#process', 'How we work'],
   ['#enquire', 'Enquire'],
 ];
@@ -60,7 +61,7 @@ const sections = [
     </a>
 
     {
-      showSales && (
+      showQuotes && (
         <section class="band" id="words" aria-label="Kind words">
           <Quotes />
         </section>
@@ -72,8 +73,8 @@ const sections = [
     </section>
 
     {
-      showSales && (
-        <section class="band" id="packages" aria-label="Collections">
+      showPackages && (
+        <section class="band" id="packages" aria-label="Packages">
           <Packages />
         </section>
       )
@@ -82,15 +83,15 @@ const sections = [
     <section class="band" id="process" aria-label="How we work">
       <div class="process__head">
         <p class="label label--dim">How we work</p>
-        <h2 class="display process__title">Four quiet steps.</h2>
+        <h2 class="display process__title">{site.stepsTitle}</h2>
       </div>
       <ol class="steps">
         {
-          studio.process.map(([t, d], i) => (
+          site.steps.map((s, i) => (
             <li data-reveal style={`--d:${i * 0.06}s`}>
               <span class="label">{pad(i + 1)}</span>
-              <span class="display display--sm">{t}</span>
-              <p>{d}</p>
+              <span class="display display--sm">{s.title}</span>
+              {s.text && <p>{s.text}</p>}
             </li>
           ))
         }
@@ -100,15 +101,17 @@ const sections = [
     <section class="band enquire-wrap" id="enquire" aria-label="Enquire" data-enquire-section>
       <div class="enquire-wrap__intro">
         <p class="label label--dim">Enquire</p>
-        <h2 class="display enquire-wrap__title">Tell us about your day.</h2>
-        <p class="muted">We reply within a day. Prefer to talk? <a class="link-arrow" href={whatsapp} {...waAttrs}>WhatsApp us</a></p>
+        <h2 class="display enquire-wrap__title">{site.enquireTitle}</h2>
+        <p class="muted">We reply {site.replyTime}. Prefer to talk? <a class="link-arrow" href={whatsapp} {...waAttrs}>WhatsApp us</a></p>
       </div>
       <Enquire />
     </section>
 
     <footer class="foot">
       <span class="foot__logo">amoura<sup>®</sup></span>
-      <span class="label label--dim">Colombo · anywhere</span>
+      <span class="label label--dim">{site.footerPlace}</span>
+      {site.instagram && <a class="label" href={site.instagram.url} target="_blank" rel="noopener">@{site.instagram.handle}</a>}
+      {site.email && <a class="label foot__email" href={`mailto:${site.email}`}>{site.email}</a>}
       <span class="label label--dim">© {new Date().getFullYear()}</span>
     </footer>
   </div>
@@ -149,6 +152,7 @@ const sections = [
   .enquire-wrap__title { font-size: clamp(2.6rem, 5vw, 4.6rem); }
 
   .foot { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; flex-wrap: wrap; margin-top: 16vh; padding: 40px var(--gutter) 110px; border-top: 1px solid var(--line); }
+  .foot__email { text-transform: none; }
   .foot__logo { font-family: var(--serif); font-style: italic; font-size: 26px; }
   .foot__logo sup { font-family: var(--mono); font-style: normal; font-size: 9px; }
 

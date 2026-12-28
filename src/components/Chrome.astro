@@ -1,5 +1,6 @@
 ---
 import { AMOURA_CHAT_URL, BRAND } from '../lib/config.js';
+import { getSite } from '../lib/site.js';
 
 interface Props {
   variant?: 'home' | 'page';
@@ -8,6 +9,7 @@ interface Props {
   talk?: string;
 }
 const { variant = 'page', view = null, talk } = Astro.props;
+const site = await getSite();
 const talkHref = talk || AMOURA_CHAT_URL;
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const isWork = path === '/' || path.startsWith('/story') || path.startsWith('/archive');
@@ -19,7 +21,7 @@ const talkAttrs = external ? { target: '_blank', rel: 'noopener' } : {};
 <header class:list={['chrome-top', `chrome-top--${variant}`]}>
   <div class="brand">
     <a href="/" class="logo" aria-label="amoura — home">amoura<sup>®</sup></a>
-    {variant === 'home' && <p class="positioning label">{BRAND.positioning}</p>}
+    {variant === 'home' && <p class="positioning label">{site.positioning}</p>}
   </div>
 
   <div class="clocks label" aria-label="Studio local times">

@@ -1,12 +1,13 @@
 ---
 // Opening: a spiral vortex of wedding frames that rushes in and calms behind the
 // headline. Scrolling flies the camera into it, handing over to the corridor below.
-import { sales } from '../data.js';
+import { getSite } from '../lib/site.js';
 
 interface Props {
   images: { src: string; aspect: number }[];
 }
 const { images } = Astro.props;
+const site = await getSite();
 ---
 
 <section class="spiral" data-spiral aria-label="Welcome">
@@ -15,8 +16,8 @@ const { images } = Astro.props;
     <div class="spiral__canvas" data-vortex></div>
     <div class="spiral__copy" data-spiral-copy>
       <p class="label spiral__kicker">amoura® · wedding films & photographs</p>
-      <h1 class="display spiral__title">{sales.headline}</h1>
-      <p class="spiral__sub">{sales.subline}</p>
+      <h1 class="display spiral__title">{site.headline}</h1>
+      <p class="spiral__sub">{site.subline}</p>
       <div class="spiral__ctas">
         <a class="pill pill--rose" href="#enquire">Let’s Talk</a>
         <a class="pill" href="#stories">See the stories</a>

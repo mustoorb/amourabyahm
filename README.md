@@ -76,6 +76,10 @@ Order is newest wedding first (by **wedding date**). Where each story appears:
 | **Memory corridor** (home) | The **8 latest** weddings automatically (`CORRIDOR_COUNT`), plus any ticked **"Pin to corridor"**. The newest is always first and gets the **NEW** badge. |
 | **Archive** | Every story |
 
+### Website text
+
+Headlines, “How we work”, quotes, packages, people, WhatsApp number, email and Instagram are edited at `/admin` → **Website text** (`siteContent`). `src/lib/site.js` lays them over the defaults in `src/lib/site-defaults.js`; anything left empty keeps its default. Quotes, packages and people stay off the site until real ones are published. If a Sanity webhook triggers the rebuild, its filter must include `siteContent` as well as `story`.
+
 ### Sanity schema (`src/schemaTypes/`)
 
 - **story**: title, slug, **wedding date** (required, sets the order), `featured` (“Show in spiral”), `pinned` (“Pin to corridor”), **location**, tags, description, **cover** (required), **gallery** (drag-orderable `photo` + `videoEmbed`), `heroLoop`.
@@ -102,7 +106,7 @@ Order is newest wedding first (by **wedding date**). Where each story appears:
    - Under **API → CORS origins**, add `http://localhost:4321` and the production URL (your `*.netlify.app` address and/or custom domain), with credentials allowed.
    - Add stories at `/admin`.
 2. Delete the demo `makeArchive()` filler from `src/data.js` (it's unused once Sanity is on).
-3. Replace the About copy and people in `src/data.js` (`studio`). They're placeholders.
+3. Fill in quotes, packages and people at `/admin` → **Website text**.
 4. “Let’s Talk” goes to the enquiry form (`AMOURA_CHAT_URL`, default `/#enquire`).
 5. When you buy a **domain**, set it (default is the `netlify.app` address: `SITE_URL` env var in Netlify → Site configuration → Environment variables, or edit `astro.config.mjs`).
 6. **Deploy on Netlify:** Add new site → Import from Git → pick `amourabyahm`, branch `main`. `netlify.toml` already sets the build command (`npm run build`), the publish directory (`dist`) and Node 22, so leave those fields as detected. The output is fully static (no adapter or functions). The Studio uses hash routing, so `/admin` is a static page too.
@@ -131,7 +135,7 @@ Order is newest wedding first (by **wedding date**). Where each story appears:
    - WhatsApp floats one tap away.
 
 To finish it:
-1. **Sample content:** quotes, stats, venues and the three collections are placeholders in `src/data.js` → `sales`. They are hidden (sections, menu links and the form's Collection field) while `sample: true`. Replace them, then set `sample: false` to show them.
+1. **Quotes, packages and people:** none are published yet, so those sections are hidden. Add them at `/admin` → **Website text**.
 2. **WhatsApp:** the number is in `src/lib/config.js` (or override it with `PUBLIC_WHATSAPP_NUMBER`). Sending the enquiry form also opens WhatsApp with the brief filled in; the couple taps send.
 3. **Enquiries:** the form uses **Netlify Forms**. In Netlify → Forms, make sure form detection is enabled, then add an email notification so each enquiry reaches your inbox. Submissions only work on the deployed site, not in local dev.
 

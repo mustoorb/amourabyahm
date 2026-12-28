@@ -1,15 +1,15 @@
 ---
 // Short enquiry form, handled by Netlify Forms (no server code): submissions appear in
 // Netlify → Forms, with email notifications if you switch them on there.
-// When WHATSAPP_NUMBER is set, sending also opens WhatsApp with the same details written out
+// When there is a WhatsApp number, sending also opens WhatsApp with the same details written out
 // as a brief. The couple still has to tap send there: a website can't message for them.
-import { sales } from '../data.js';
-import { WHATSAPP_MESSAGE, WHATSAPP_NUMBER } from '../lib/config.js';
+import { getSite } from '../lib/site.js';
 
-const whatsapp = WHATSAPP_NUMBER ? `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WHATSAPP_MESSAGE)}` : null;
+const site = await getSite();
+const whatsapp = site.whatsappUrl;
 ---
 
-<div class="enquire" data-enquire data-whatsapp={WHATSAPP_NUMBER || undefined}>
+<div class="enquire" data-enquire data-whatsapp={site.whatsappNumber || undefined}>
   <form name="enquiry" method="POST" data-netlify="true" netlify-honeypot="company" class="enquire__form" data-enquire-form novalidate>
     <input type="hidden" name="form-name" value="enquiry" />
     <p class="enquire__trap" aria-hidden="true"><label>Company <input name="company" tabindex="-1" autocomplete="off" /></label></p>
@@ -52,12 +52,12 @@ const whatsapp = WHATSAPP_NUMBER ? `https://wa.me/${WHATSAPP_NUMBER}?text=${enco
       </select>
     </div>
     {
-      !sales.sample && (
+      site.packages.length > 0 && (
         <div class="field field--wide">
-          <label for="f-package" class="label">Collection</label>
+          <label for="f-package" class="label">Package</label>
           <select id="f-package" name="package">
             <option value="undecided" selected>Not sure yet — help us choose</option>
-            {sales.packages.map((p) => <option value={p.id}>{p.name} · from {p.priceFrom}</option>)}
+            {site.packages.map((p) => <option value={p.id}>{p.price ? `${p.name} · from ${p.price}` : p.name}</option>)}
           </select>
         </div>
       )
@@ -81,7 +81,7 @@ const whatsapp = WHATSAPP_NUMBER ? `https://wa.me/${WHATSAPP_NUMBER}?text=${enco
 
   <div class="enquire__done" data-enquire-done hidden tabindex="-1">
     <p class="label label--dim">Received</p>
-    <p class="display display--md">Thank you — we’ll write back within a day.</p>
+    <p class="display display--md">Thank you — we’ll write back {site.replyTime}.</p>
     <p class="muted">Keep an eye on your inbox (and the spam folder, just in case).</p>
     {
       whatsapp && (
@@ -135,14 +135,14 @@ const whatsapp = WHATSAPP_NUMBER ? `https://wa.me/${WHATSAPP_NUMBER}?text=${enco
   /** The enquiry written out as a WhatsApp message; empty answers are left out. */
   const buildBrief = (form) => {
     const value = (name) => form.elements[name].value.trim();
-    const choice = (name) => form.elements[name]?.selectedOptions[0].textContent.trim(); // Collection may be hidden
+    const choice = (name) => form.elements[name]?.selectedOptions[0].textContent.trim(); // Package may be hidden
     const lines = [
       ['Names', value('names')],
       ['Date', value('date')],
       ['Venue / city', value('venue')],
       ['Guests', choice('guests')],
       ['Looking for', choice('service')],
-      ['Collection', choice('package')],
+      ['Package', choice('package')],
       ['Email', value('email')],
       ['Phone', value('phone')],
       ['About the day', value('message').slice(0, 1500)],

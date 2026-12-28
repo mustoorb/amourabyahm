@@ -1,8 +1,9 @@
 ---
 import Base from '../layouts/Base.astro';
-import { studio } from '../data.js';
 import { AMOURA_CHAT_URL, BRAND } from '../lib/config.js';
+import { getSite } from '../lib/site.js';
 
+const site = await getSite();
 const external = /^https?:/.test(AMOURA_CHAT_URL);
 const isSelf = AMOURA_CHAT_URL.startsWith('/about');
 ---
@@ -10,22 +11,22 @@ const isSelf = AMOURA_CHAT_URL.startsWith('/about');
 <Base title="About" description="amoura is a small wedding film & photography studio based in Colombo.">
   <main class="page about">
     <p class="label label--dim" data-reveal>About the studio</p>
-    <h1 class="display about__statement" data-reveal style="--d:.06s">{studio.statement}</h1>
+    <h1 class="display about__statement" data-reveal style="--d:.06s">{site.aboutStatement}</h1>
 
     <section class="about__intro">
-      {studio.intro.map((p, i) => <p class="lede" data-reveal style={`--d:${0.1 + i * 0.08}s`}>{p}</p>)}
+      {site.aboutIntro.map((p, i) => <p class="lede" data-reveal style={`--d:${0.1 + i * 0.08}s`}>{p}</p>)}
     </section>
 
-    {studio.people.length > 0 && (<section class="about__block">
+    {site.people.length > 0 && (<section class="about__block">
       <h2 class="label label--dim" data-reveal>The people</h2>
       <ul class="people">
         {
-          studio.people.map((p, i) => (
+          site.people.map((p, i) => (
             <li data-reveal style={`--d:${i * 0.08}s`}>
-              <span class="people__mono" aria-hidden="true">{p.name.slice(0, 1)}</span>
+              {p.photo ? <img class="people__mono" src={p.photo} alt="" loading="lazy" decoding="async" /> : <span class="people__mono" aria-hidden="true">{p.name.slice(0, 1)}</span>}
               <span class="display display--sm">{p.name}</span>
-              <span class="label">{p.role}</span>
-              <span class="label label--dim">{p.city}</span>
+              {p.role && <span class="label">{p.role}</span>}
+              {p.city && <span class="label label--dim">{p.city}</span>}
             </li>
           ))
         }
@@ -36,11 +37,11 @@ const isSelf = AMOURA_CHAT_URL.startsWith('/about');
       <h2 class="label label--dim" data-reveal>How we work</h2>
       <ol class="process">
         {
-          studio.process.map(([t, d], i) => (
+          site.steps.map((s, i) => (
             <li data-reveal style={`--d:${i * 0.06}s`}>
               <span class="label">{String(i + 1).padStart(2, '0')}</span>
-              <span class="display display--sm">{t}</span>
-              <p>{d}</p>
+              <span class="display display--sm">{s.title}</span>
+              {s.text && <p>{s.text}</p>}
             </li>
           ))
         }
@@ -58,7 +59,7 @@ const isSelf = AMOURA_CHAT_URL.startsWith('/about');
           ))
         }
       </ul>
-      <p class="lede" data-reveal>Tell us about your day — where, when, and what you want to remember.</p>
+      <p class="lede" data-reveal>{site.aboutContact}</p>
       {
         !isSelf && (
           <a class="pill pill--rose" href={AMOURA_CHAT_URL} {...(external ? { target: '_blank', rel: 'noopener' } : {})} data-reveal>
@@ -66,6 +67,12 @@ const isSelf = AMOURA_CHAT_URL.startsWith('/about');
           </a>
         )
       }
+      {(site.email || site.instagram) && (
+        <p class="about__links" data-reveal>
+          {site.email && <a class="link-arrow" href={`mailto:${site.email}`}>{site.email}</a>}
+          {site.instagram && <a class="link-arrow" href={site.instagram.url} target="_blank" rel="noopener">@{site.instagram.handle}</a>}
+        </p>
+      )}
     </section>
   </main>
 </Base>
@@ -78,7 +85,8 @@ const isSelf = AMOURA_CHAT_URL.startsWith('/about');
   .about__block { margin-top: 16vh; display: grid; gap: 40px; }
   .people { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 28px; }
   .people li { display: grid; gap: 8px; padding-top: 22px; border-top: 1px solid var(--line); }
-  .people__mono { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line-2); font-family: var(--serif); font-style: italic; font-size: 34px; margin-bottom: 14px; }
+  .about__links { display: flex; flex-wrap: wrap; gap: 12px 28px; margin: 0; }
+  .people__mono { object-fit: cover; width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line-2); font-family: var(--serif); font-style: italic; font-size: 34px; margin-bottom: 14px; }
   .process { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 28px; }
   .process li { display: grid; gap: 10px; align-content: start; padding-top: 22px; border-top: 1px solid var(--line); }
   .process p { margin: 0; color: var(--ink-2); }

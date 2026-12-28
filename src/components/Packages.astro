@@ -1,30 +1,34 @@
 ---
-// Collections, side by side on desktop; a swipeable row on phones (opens on the
+// Packages, side by side on desktop; a swipeable row on phones (opens on the
 // featured one). Each "Enquire" button pre-selects that collection in the form.
-import { sales } from '../data.js';
+import { getSite } from '../lib/site.js';
 
-const { packages, packagesNote, offer } = sales;
+const { packages, packagesNote, packagesTitle, bookingLine } = await getSite();
+// 4 packages read better as two rows of two than as 3 + 1.
+const columns = packages.length === 4 ? 2 : Math.min(packages.length, 3);
 ---
 
 <div class="pk" data-pk>
   <header class="pk__head">
-    <p class="label label--dim">Collections</p>
-    <h2 class="display pk__title">Three ways to keep it.</h2>
-    <p class="label pk__booking"><span class="pk__dot" aria-hidden="true"></span> Now booking {offer.bookingYear} · {offer.note}</p>
+    <p class="label label--dim">Packages</p>
+    <h2 class="display pk__title">{packagesTitle}</h2>
+    {bookingLine && <p class="label pk__booking"><span class="pk__dot" aria-hidden="true"></span> {bookingLine}</p>}
   </header>
 
-  <div class="pk__row" data-pk-row>
+  <div class:list={['pk__row', { 'pk__row--few': columns < 3 }]} style={`--cols:${columns}`} data-pk-row>
     {
       packages.map((p) => (
         <article class:list={['pk__card', { 'pk__card--featured': p.featured }]} data-pk-card={p.id}>
           {p.featured && <span class="pk__badge label">Most chosen</span>}
           <h3 class="display pk__name">{p.name}</h3>
-          <p class="pk__tag">{p.tagline}</p>
-          <div class="pk__price">
-            <span class="label label--dim">from</span>
-            <span class="display">{p.priceFrom}</span>
-          </div>
-          <p class="label pk__facts">{p.facts}</p>
+          {p.tagline && <p class="pk__tag">{p.tagline}</p>}
+          {p.price && (
+            <div class="pk__price">
+              <span class="label label--dim">from</span>
+              <span class="display">{p.price}</span>
+            </div>
+          )}
+          {p.facts && <p class="label pk__facts">{p.facts}</p>}
           <ul class="pk__list">
             {p.includes.map((x) => (
               <li>
@@ -40,7 +44,7 @@ const { packages, packagesNote, offer } = sales;
       ))
     }
   </div>
-  <p class="pk__note muted">{packagesNote}</p>
+  {packagesNote && <p class="pk__note muted">{packagesNote}</p>}
 </div>
 
 <style>
@@ -50,7 +54,8 @@ const { packages, packagesNote, offer } = sales;
   .pk__booking { display: flex; align-items: center; gap: 10px; color: var(--ink); }
   .pk__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--rose); box-shadow: 0 0 12px var(--rose); }
 
-  .pk__row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; align-items: stretch; }
+  .pk__row { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); gap: 18px; align-items: stretch; }
+  .pk__row--few { max-width: calc(var(--cols) * 520px); }
   .pk__card {
     position: relative; display: flex; flex-direction: column; gap: 14px;
     padding: 34px 30px 30px; border-radius: 18px; border: 1px solid var(--line);
