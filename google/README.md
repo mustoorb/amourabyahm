@@ -19,3 +19,7 @@ After changing the script: **Deploy → Manage deployments → Edit → New vers
 3. Press **Copy family link** or **Send on WhatsApp**. Leave the Drive folder on **Restricted**.
 
 When the album closes, its face codes and likes are deleted. The photos stay in Drive.
+
+## Updating the script
+
+Paste the new `photo-finder.gs` over the old one and save. Then **Deploy → Manage deployments → pencil → Version: New version → Deploy**. The link stays the same, and albums don't need scanning again.

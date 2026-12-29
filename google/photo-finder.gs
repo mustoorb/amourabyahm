@@ -5,6 +5,8 @@
  */
 const SITE = 'https://amourabyahm.netlify.app';
 const SURE = 0.56; // how alike two faces must be. Higher shows fewer wrong photos and misses more.
+const SURE_SMALL = 0.53; // the same, in an album with under 150 faces, where a mix-up is rarer
+const SURE_MORE = 0.6; // and for photos found with the help of the ones we're already sure of
 const PER_HOUR = 300; // scans allowed per album per hour
 const MAX_MB = 35; // biggest original this can hand over
 const props = () => PropertiesService.getScriptProperties();
@@ -48,14 +50,18 @@ const GUEST = {
     const c = CacheService.getScriptCache(), k = `n_${q.album}`, n = Number(c.get(k)) || 0;
     if (n >= PER_HOUR) throw new Say('Lots of guests are looking right now. Please try again in a little while.');
     c.put(k, String(n + 1), 3600);
-    const exp = Math.min(Date.now() + 6 * 3600e3, ends(a.until)), hits = [];
+    const exp = Math.min(Date.now() + 6 * 3600e3, ends(a.until));
     const { photos, likes = {} } = read(a.file), me = person(q.me);
-    for (const id in photos) {
-      let best = -1;
-      for (const f of photos[id]) { const v = vector(f); for (const m of mine) best = Math.max(best, dot(m, v)); }
-      if (best >= SURE) hits.push([best, id]);
+    const all = [], hits = {};
+    for (const id in photos) for (const f of photos[id]) { const v = vector(f); if (v) all.push([id, v, Math.max(...mine.map((m) => dot(m, v)))]); }
+    const sure = all.filter((f) => f[2] >= (all.length < 150 ? SURE_SMALL : SURE)).sort((x, y) => y[2] - x[2]);
+    sure.forEach(([id, , n]) => { hits[id] = Math.max(hits[id] || 0, n); });
+    if (sure.length) { // the guest's best matches show how they look that day, which finds more
+      const sum = mine[0].slice(); sure.slice(0, 5).forEach((f) => f[1].forEach((x, k) => { sum[k] += x; }));
+      const len = Math.sqrt(sum.reduce((n, x) => n + x * x, 0)), like = sum.map((x) => x / len);
+      all.forEach(([id, v]) => { if (!hits[id] && dot(like, v) >= SURE_MORE) hits[id] = 0.01; });
     }
-    return { photos: hits.sort((x, y) => y[0] - x[0]).map(([, id]) => ({ ticket: ticket(q.album, id, exp), likes: (likes[id] || []).length, liked: (likes[id] || []).includes(me) })) };
+    return { photos: Object.keys(hits).sort((x, y) => hits[y] - hits[x]).map((id) => ({ ticket: ticket(q.album, id, exp), likes: (likes[id] || []).length, liked: (likes[id] || []).includes(me) })) };
   },
 
   preview: (q) => ({ images: pictures((q.tickets || []).slice(0, 8).map(check), 900) }),

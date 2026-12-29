@@ -18,9 +18,13 @@ const { finderUrl } = await getSite();
     <section class="find__scan" data-scan hidden>
       <div class="find__lens"><video data-video playsinline muted></video><p data-lens>Your camera shows here</p></div>
       <div class="find__side">
-        <p>Look at the camera and we’ll show you only the photos you’re in.</p>
-        <p class="find__small">Your selfie stays on your phone. Only a code made from your face is sent to match the photos, and it isn’t kept. By scanning, you agree to this.</p>
-        <button class="pill pill--rose find__btn" type="button" data-go>Scan my face</button>
+        <p>Look at the camera, or choose a clear photo of yourself, and we’ll show you only the photos you’re in.</p>
+        <p class="find__small">Your selfie or photo stays on your device. Only a code made from your face is sent to match the album, and it isn’t kept. By continuing, you agree to this.</p>
+        <div class="find__ways">
+          <button class="pill pill--rose find__btn" type="button" data-go>Scan my face</button>
+          <button class="pill find__btn" type="button" data-pick>Use a photo of me</button>
+          <input type="file" accept="image/*" multiple hidden data-chosen />
+        </div>
         <p class="find__note" data-note role="status"></p>
         <div class="find__bar" data-bar hidden><i></i></div>
       </div>
@@ -28,7 +32,7 @@ const { finderUrl } = await getSite();
 
     <section data-found hidden>
       <h2 class="display display--sm" data-count></h2>
-      <p class="find__small">Only photos we’re confident about are shown. If you wear glasses, scanning again without them can find more.</p>
+      <p class="find__small" data-tip></p>
       <div class="find__grid" data-grid></div>
     </section>
 
@@ -55,6 +59,7 @@ const { finderUrl } = await getSite();
   .find__lens video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
   .find__lens p { color: var(--ink-2); font-size: 14px; }
   .find__side { display: grid; gap: 18px; justify-items: start; }
+  .find__ways { display: flex; flex-wrap: wrap; gap: 10px; }
   .find__btn { min-height: 52px; padding: 0 26px; font-size: 12px; }
   .find button:disabled { opacity: 0.45; cursor: default; }
   .find__bar { width: 100%; max-width: 420px; height: 3px; background: var(--line); }
@@ -96,7 +101,7 @@ const { finderUrl } = await getSite();
     const ask = connect(root.dataset.finder);
     const $ = (n) => root.querySelector(`[data-${n}]`);
     const album = location.hash.slice(1);
-    const video = $('video'), go = $('go');
+    const video = $('video'), go = $('go'), pick = $('pick'), chosen = $('chosen');
     let stream, gone = false;
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const note = (t) => ($('note').textContent = t);
@@ -132,12 +137,40 @@ const { finderUrl } = await getSite();
         const f = (await faces(c)).sort((a, b) => b.px - a.px);
         if (f[1] && f[1].px > f[0].px * 0.6) note((why = 'Only one person at a time, please. Then try again.'));
         else if (f[0] && f[0].px < Math.min(c.width, c.height) * 0.2) note((why = 'Hold the phone closer to your face.'));
-        else if (f[0]) { got.push(pack(f[0].v)); await wait(500); continue; }
+        else if (f[0]) { got.push(f[0].v); await wait(500); continue; }
         await wait(300);
       }
       if (!got.length) throw new Error(why);
       return got;
     }
+
+    /** The same, from photos the guest picks. They are read here and never sent. */
+    async function read(files) {
+      note('Getting ready. The first time downloads about 11 MB.');
+      await load(bar); bar(null); note('Looking for your face…');
+      const got = []; let why = '';
+      for (const f of files) {
+        let img;
+        try { img = await createImageBitmap(f); } catch { why ||= 'That photo couldn’t be opened. Choose a JPEG or PNG.'; continue; }
+        const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * k), height: Math.round(img.height * k) }), g = c.getContext('2d');
+        g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, c.width, c.height); img.close();
+        const [a, b] = (await faces(c)).sort((x, y) => y.px - x.px);
+        if (!a) why ||= 'We couldn’t see a face in that photo. Choose one where you face the camera.';
+        else if (b && b.px > a.px * 0.6) why ||= 'Choose a photo with only you in it.';
+        else if (a.px < 70) why ||= 'Your face is too small in that photo. Choose a closer one.';
+        else got.push(a.v);
+      }
+      if (!got.length) throw new Error(why);
+      const dot = (x, y) => x.reduce((n, v, i) => n + v * y[i], 0);
+      if (got.some((x, i) => got.slice(i + 1).some((y) => dot(x, y) < 0.3))) throw new Error('Those look like different people. Choose photos of just you.');
+      return got;
+    }
+
+    /** What gets sent: each look, plus their average, which holds up better than any single one. */
+    const codes = (got) => {
+      const sum = got[0].map((_, i) => got.reduce((n, v) => n + v[i], 0)), n = Math.hypot(...sum);
+      return (got.length > 1 ? [sum.map((x) => x / n), ...got] : got).map(pack);
+    };
 
     /** One random id for this phone, so a like counts once and can be taken back. */
     const me = (() => {
@@ -156,7 +189,7 @@ const { finderUrl } = await getSite();
     on($('grid'), 'dragstart', (e) => e.preventDefault());
     const blur = (v) => root.classList.toggle('is-away', v);
     const keys = (e) => {
-      if ($('found').hidden || !(e.key === 'PrintScreen' || (e.shiftKey && e.metaKey))) return;
+      if ($('found').hidden || !$('grid').childElementCount || !(e.key === 'PrintScreen' || (e.shiftKey && e.metaKey))) return;
       blur(true); toast(saveIt); setTimeout(() => blur(false), 2500);
       // Windows copies the screen before a page hears the key, so replace the copy.
       if (e.key === 'PrintScreen') navigator.clipboard?.writeText('amoura').catch(() => {});
@@ -211,14 +244,15 @@ const { finderUrl } = await getSite();
       return f;
     }
 
-    go.onclick = async () => {
-      go.disabled = true; $('found').hidden = true;
+    async function find(source) {
+      go.disabled = pick.disabled = true; $('found').hidden = true;
       try {
-        const mine = await look(); stop(); note('Finding your photos…');
+        const mine = codes(await source()); stop(); note('Finding your photos…');
         const { photos } = await ask('match', { album, faces: mine, me });
-        note(''); go.textContent = 'Scan again';
+        note(''); if (source === look) go.textContent = 'Scan again';
         $('found').hidden = false;
         $('count').textContent = photos.length ? `You’re in ${photos.length} ${photos.length > 1 ? 'photos' : 'photo'}` : 'We didn’t find you this time';
+        $('tip').textContent = photos.length ? 'Only photos we’re confident about are shown. Missing some? Try again with two or three clear photos of you.' : 'We only show photos we’re confident about. Try “Use a photo of me” with two or three clear ones: face the camera, in good light.';
         const cards = photos.map(card); $('grid').replaceChildren(...cards);
         $('found').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
         for (let i = 0; i < photos.length && !gone; i += 8) {
@@ -226,8 +260,11 @@ const { finderUrl } = await getSite();
           for (const [k, b] of images.entries()) if (b) cards[i + k].prepend(await preview(b));
         }
       } catch (e) { note(e.message); }
-      stop(); bar(null); go.disabled = false;
-    };
+      stop(); bar(null); go.disabled = pick.disabled = false;
+    }
+    go.onclick = () => find(look);
+    pick.onclick = () => chosen.click();
+    chosen.onchange = () => { const files = [...chosen.files].slice(0, 3); chosen.value = ''; if (files.length) find(() => read(files)); };
     return () => { gone = true; stop(); away.abort(); window.removeEventListener('hashchange', reopen); };
   });
 </script>
