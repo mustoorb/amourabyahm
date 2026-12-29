@@ -1,9 +1,14 @@
 ---
+import Logo from '../../components/Logo.astro';
 import Base from '../../layouts/Base.astro';
+import { getSite } from '../../lib/site.js';
+
+const { finderUrl } = await getSite();
 ---
 
 <Base title="Photo finder setup" noindex chrome="none">
-  <main class="setup page" data-setup>
+  <main class="setup page" data-setup data-finder={finderUrl}>
+    <a class="setup__logo" href="/" aria-label="amoura — home"><Logo /></a>
     <h1 class="display display--sm">Photo finder setup</h1>
     <p data-status role="status">Opening…</p>
 
@@ -22,6 +27,7 @@ import Base from '../../layouts/Base.astro';
 
 <style is:global>
   .setup { max-width: 760px; display: grid; gap: 28px; padding-top: 48px; padding-bottom: calc(80px + var(--host-badge)); }
+  .setup__logo { display: inline-flex; font-size: 22px; line-height: 1; justify-self: start; padding: 12px 0; }
   .setup p { margin: 0; color: var(--ink-2); }
   .setup [hidden] { display: none; }
   .setup form { display: grid; gap: 18px; }
@@ -42,12 +48,13 @@ import Base from '../../layouts/Base.astro';
 
 <script>
   import { faces, load, opened, pack } from '../../scripts/faces.js';
-  import { ask, day, isOpen } from '../../scripts/finder.js';
+  import { connect, day } from '../../scripts/finder.js';
   import { onPage } from '../../scripts/lifecycle.js';
 
   onPage(() => {
     const root = document.querySelector('[data-setup]');
     if (!root) return;
+    const ask = connect(root.dataset.finder);
     const $ = (n) => root.querySelector(`[data-${n}]`);
     const say = (t) => ($('status').textContent = t);
     const bar = (v) => { $('bar').hidden = v == null; $('bar').firstElementChild.style.width = `${(v || 0) * 100}%`; };
@@ -120,7 +127,7 @@ import Base from '../../layouts/Base.astro';
     };
 
     (async () => {
-      if (!isOpen) return say('Not connected yet. The Google script’s link still has to be added to the website.');
+      if (!ask) return say('Not connected yet. Paste the Google link in /admin → Website text → Photo finder, publish it, then press Trigger deploy in Netlify.');
       if (!key) return say('Open this page with the private setup link from your Google script.');
       try { await list(); $('form').hidden = false; say('Add a wedding folder, and guests can find themselves in it.'); } catch (e) { say(e.message); }
     })();

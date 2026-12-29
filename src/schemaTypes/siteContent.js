@@ -1,4 +1,5 @@
 import { defineArrayMember, defineField, defineType } from 'sanity';
+import { finderLink } from '../lib/finder-link.js';
 import { siteDefaults as D } from '../lib/site-defaults.js';
 
 const str = (name, title, group, extra = {}) =>
@@ -15,6 +16,7 @@ export const siteContent = defineType({
     { name: 'packages', title: 'Packages' },
     { name: 'about', title: 'About page' },
     { name: 'contact', title: 'Contact' },
+    { name: 'finder', title: 'Photo finder' },
   ],
   fields: [
     str('headline', 'Big headline', 'home', { description: 'The first line people see. If you empty a box, the site goes back to its original wording.' }),
@@ -149,6 +151,15 @@ export const siteContent = defineType({
     defineField({ name: 'instagram', title: 'Instagram (optional)', type: 'string', group: 'contact', description: 'Your handle or the link to your profile. Leave empty to keep it off the site.' }),
     str('enquireTitle', 'Title above the enquiry form', 'contact'),
     str('replyTime', 'How fast you reply', 'contact', { description: 'Finishes the sentence “We reply …”, e.g. “within a day”.' }),
+    defineField({
+      name: 'finderUrl',
+      title: 'Google web app link',
+      type: 'string',
+      group: 'finder',
+      placeholder: 'https://script.google.com/macros/s/…/exec',
+      description: 'From Google Apps Script → Deploy. It ends in /exec. Publish, then press Trigger deploy in Netlify, and the photo finder turns on. Never paste your private setup link here.',
+      validation: (r) => r.custom((v) => (!v || finderLink(v) ? true : 'This should start with https://script.google.com/macros/ and end with /exec.')),
+    }),
   ],
   preview: { prepare: () => ({ title: 'Website text' }) },
 });

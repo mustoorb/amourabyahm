@@ -1,5 +1,6 @@
 ---
 import Film from '../../components/Film.astro';
+import Logo from '../../components/Logo.astro';
 import Lightbox from '../../components/Lightbox.astro';
 import Base from '../../layouts/Base.astro';
 import { AMOURA_CHAT_URL } from '../../lib/config.js';
@@ -60,7 +61,7 @@ const jsonLd = {
       <div class="hero__shade" aria-hidden="true"></div>
       <div class="hero__text">
         <p class="label hero__brand">
-          {story.brand}
+          <Logo />
           {isNewest && <span class="badge-new">NEW</span>}
         </p>
         <h1 class="display hero__title">{story.title}</h1>
@@ -144,7 +145,8 @@ const jsonLd = {
   .hero__shade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(12, 10, 9, 0.92) 0%, rgba(12, 10, 9, 0.25) 45%, rgba(12, 10, 9, 0.45) 100%); }
   .hero__text { position: absolute; left: var(--gutter); right: var(--gutter); bottom: clamp(90px, 12vh, 140px); display: grid; gap: 22px; animation: rise 1.4s var(--ease) 0.25s both; }
   @keyframes rise { from { opacity: 0; transform: translateY(30px); } }
-  .hero__brand { display: flex; align-items: center; gap: 12px; }
+  .hero__brand { display: flex; align-items: center; gap: 14px; }
+  .hero__brand :global(.mark) { height: 15px; color: var(--ink); }
   .hero__title { font-size: clamp(3.4rem, 11vw, 10.5rem); max-width: 14ch; }
   .hero__meta { display: flex; flex-wrap: wrap; row-gap: 6px; }
   .hero__cue { position: absolute; right: var(--gutter); bottom: 90px; writing-mode: vertical-rl; letter-spacing: 0.3em; }

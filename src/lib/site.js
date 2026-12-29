@@ -4,7 +4,8 @@
 // default: those sections only appear once real ones are added.
 import { createClient } from '@sanity/client';
 import { createImageUrlBuilder } from '@sanity/image-url';
-import { BRAND, SANITY_API_VERSION, SANITY_DATASET, SANITY_PROJECT_ID, WHATSAPP_MESSAGE, WHATSAPP_NUMBER } from './config.js';
+import { BRAND, FINDER_URL, SANITY_API_VERSION, SANITY_DATASET, SANITY_PROJECT_ID, WHATSAPP_MESSAGE, WHATSAPP_NUMBER } from './config.js';
+import { finderLink } from './finder-link.js';
 import { siteDefaults } from './site-defaults.js';
 
 const QUERY = /* groq */ `*[_type == "siteContent" && _id == "siteContent"][0]`;
@@ -76,6 +77,8 @@ export function mergeSite(doc, photoUrl = () => null) {
   const message = text(d.whatsappMessage) || WHATSAPP_MESSAGE;
   out.whatsappNumber = number;
   out.whatsappUrl = number ? `https://wa.me/${number}?text=${encodeURIComponent(message)}` : null;
+  // only a published Google web app link counts, so a typo can't send faces elsewhere
+  out.finderUrl = finderLink(d.finderUrl) || FINDER_URL;
   out.email = text(d.email);
   const handle = text(d.instagram).replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/^@/, '').split(/[/?#]/)[0];
   out.instagram = handle ? { handle, url: `https://www.instagram.com/${encodeURIComponent(handle)}/` } : null;

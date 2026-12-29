@@ -1,0 +1,10 @@
+---
+import { LOGO_BOX, LOGO_PATHS } from '../lib/logo.js';
+---
+
+<svg class="mark" viewBox={LOGO_BOX} role="img" aria-label="amoura" fill="currentColor" fill-rule="evenodd">{LOGO_PATHS.map((d) => <path d={d} />)}</svg>
+
+<style is:global>
+  /* sized by its height: set font-size on the parent, or height here */
+  .mark { display: inline-block; height: 1em; width: auto; aspect-ratio: 888 / 152; flex: none; }
+</style>

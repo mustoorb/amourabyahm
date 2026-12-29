@@ -1,10 +1,14 @@
 ---
+import Logo from '../../components/Logo.astro';
 import Base from '../../layouts/Base.astro';
+import { getSite } from '../../lib/site.js';
+
+const { finderUrl } = await getSite();
 ---
 
 <Base title="Your photos" description="Find the photos you’re in." noindex chrome="none">
-  <main class="find page" data-find>
-    <a class="find__logo" href="/">amoura®</a>
+  <main class="find page" data-find data-finder={finderUrl}>
+    <a class="find__logo" href="/" aria-label="amoura — home"><Logo /></a>
 
     <header class="find__head">
       <h1 class="display display--md" data-title>Your photos</h1>
@@ -33,7 +37,7 @@ import Base from '../../layouts/Base.astro';
 <style is:global>
   .find { display: grid; gap: 44px; align-content: start; min-height: 100svh; padding-top: max(24px, env(safe-area-inset-top)); padding-bottom: calc(80px + var(--host-badge)); }
   .find [hidden], .find[hidden] { display: none; }
-  .find__logo { font-family: var(--serif); font-style: italic; font-size: 28px; justify-self: start; padding: 6px 0; }
+  .find__logo { display: inline-flex; font-size: 22px; line-height: 1; justify-self: start; padding: 12px 0; }
   .find__head { display: grid; gap: 14px; padding-top: 5vh; }
   .find p { margin: 0; }
   .find__line, .find__note { color: var(--ink-2); }
@@ -66,12 +70,13 @@ import Base from '../../layouts/Base.astro';
 
 <script>
   import { faces, load, pack } from '../../scripts/faces.js';
-  import { ask, day, isOpen } from '../../scripts/finder.js';
+  import { connect, day } from '../../scripts/finder.js';
   import { onPage } from '../../scripts/lifecycle.js';
 
   onPage(() => {
     const root = document.querySelector('[data-find]');
     if (!root) return;
+    const ask = connect(root.dataset.finder);
     const $ = (n) => root.querySelector(`[data-${n}]`);
     const album = location.hash.slice(1);
     const video = $('video'), go = $('go');
@@ -85,7 +90,7 @@ import Base from '../../layouts/Base.astro';
     window.addEventListener('hashchange', reopen);
 
     (async () => {
-      if (!isOpen) return void ($('line').textContent = 'The photo finder isn’t open yet.');
+      if (!ask) return void ($('line').textContent = 'The photo finder isn’t open yet.');
       if (!album) return void ($('line').textContent = 'Open this page with the link your couple or amoura sent you.');
       try {
         const a = await ask('album', { album });
