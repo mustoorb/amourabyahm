@@ -39,7 +39,7 @@ class Say extends Error {}
 
 /* ---------- What a guest can do ---------- */
 const GUEST = {
-  album: (q) => { const a = live(q.album); return { name: a.name, until: a.until, story: a.story || '' }; },
+  album: (q) => { const a = live(q.album); return { name: a.name, until: a.until, story: a.story || '', likes: likesOn() }; },
 
   match: (q) => {
     const a = live(q.album);
@@ -62,6 +62,7 @@ const GUEST = {
 
   /** One like per phone. Only people who can see a photo can like it. */
   like: (q) => {
+    if (!likesOn()) throw new Say('Likes are switched off.');
     const id = check(q.ticket), album = q.ticket.split('.')[0], me = person(q.me);
     if (!me) throw new Say('Your like did not go through. Please try again.');
     return change(album, (d) => {
@@ -83,6 +84,7 @@ const GUEST = {
 /* ---------- What the studio can do ---------- */
 const STUDIO = {
   albums: () => ({
+    likesOn: likesOn(),
     albums: ids().map((id) => { const a = meta(id); return { id, name: a.name, until: a.until, photos: a.photos || 0, scanned: a.scanned || 0, likes: a.likes || 0, story: a.story || '', folder: `https://drive.google.com/drive/folders/${a.folder}`, ended: Date.now() > ends(a.until) }; }),
   }),
 
@@ -98,6 +100,9 @@ const STUDIO = {
     props().setProperty(`a_${id}`, JSON.stringify({ name, folder, file, until: q.until, story: slug(q.story) }));
     return { id, open };
   },
+
+  /** Likes on or off, for every album. Switching off hides them; the counts are kept. */
+  setLikes: (q) => { props().setProperty('likes', q.on ? 'on' : 'off'); return { likes: likesOn() }; },
 
   edit: (q) => { checkDate(q.until); keep(q.album, { until: q.until, story: slug(q.story) }); return { ok: true }; },
 
@@ -138,6 +143,7 @@ function change(album, run) {
   } finally { lock.releaseLock(); }
 }
 const keep = (album, more) => props().setProperty(`a_${album}`, JSON.stringify(Object.assign(meta(album), more)));
+const likesOn = () => props().getProperty('likes') !== 'off';
 const person = (s) => (/^[a-z0-9]{12}$/.test(s) ? s : '');
 const slug = (s) => (/^[a-z0-9-]{1,96}$/.test(s) ? s : '');
 const ids = () => props().getKeys().filter((k) => k.startsWith('a_')).map((k) => k.slice(2));

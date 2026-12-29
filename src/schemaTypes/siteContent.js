@@ -21,6 +21,9 @@ export const siteContent = defineType({
   fields: [
     str('headline', 'Big headline', 'home', { description: 'The first line people see. If you empty a box, the site goes back to its original wording.' }),
     para('subline', 'Line under the headline', 'home', { rows: 2 }),
+    str('reelsName', 'Reels: brand name', 'home', { description: 'The small line above the reels. It says “Reels” until you have a name for it. The section appears once the first reel is published.' }),
+    str('reelsTitle', 'Reels: title', 'home'),
+    para('reelsIntro', 'Reels: short line (optional)', 'home', { rows: 2 }),
     str('placesTitle', 'Title above the globe', 'home'),
     str('weddingsCount', 'Weddings covered', 'home', { description: 'The total shown next to the globe, e.g. 65+. It includes weddings that have no page on the site, so update it as you go.' }),
     defineField({

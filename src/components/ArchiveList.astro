@@ -1,6 +1,7 @@
 ---
 // Every story as a list with filters. `large` = wide covers with the names over the photo
-// (/grid); otherwise the two-up cards phones get on /archive.
+// (/archive); otherwise the two-up cards phones get on /explore.
+import SizeSwitch from './SizeSwitch.astro';
 import { getStories, metaLine, tagCounts } from '../lib/content.js';
 import { heroName } from '../lib/vt.js';
 
@@ -15,10 +16,7 @@ const tags = tagCounts(stories);
     <p class="label label--dim" data-reveal>Archive</p>
     <h1 class="display" data-reveal style="--d:.06s">Every story.</h1>
     <p class="label" data-reveal style="--d:.12s"><span data-count>{stories.length}</span> stories</p>
-    <div class="size label" role="group" aria-label="Photo size">
-      <a href="/archive" data-view-link aria-current={large ? undefined : 'true'}>Small</a>
-      <a href="/grid" data-view-link aria-current={large ? 'true' : undefined}>Large</a>
-    </div>
+    <SizeSwitch view={large ? 'archive' : 'explore'} />
   </header>
 
   <div class="chips" role="group" aria-label="Filter by tag" data-reveal style="--d:.16s">
@@ -104,14 +102,9 @@ const tags = tagCounts(stories);
     .card__counts { display: none; }
   }
 
-  /* Small / Large switch: phones only (computers use the switch in the bottom right corner). */
-  .size { display: none; }
   @media (hover: none), (max-width: 760px) {
     .archive__head { grid-template-columns: 1fr auto; align-items: center; }
-    .archive__head > :not(.size, :nth-child(3)) { grid-column: 1 / -1; }
-    .size { display: inline-flex; border: 1px solid var(--line-2); border-radius: 999px; padding: 3px; }
-    .size a { padding: 9px 14px; border-radius: 999px; color: var(--ink-3); }
-    .size a[aria-current='true'] { background: var(--ink); color: var(--bg); }
+    .archive__head > :not(:global(.size), :nth-child(3)) { grid-column: 1 / -1; }
   }
 
   /* Large: wide covers with the couple's names over the photo. */
@@ -127,10 +120,10 @@ const tags = tagCounts(stories);
   @media (hover: hover) and (min-width: 761px) {
     /* one compact heading row, so the photos start near the top */
     .archive--large { padding-top: 116px; }
-    .archive--large .archive__head { grid-template-columns: 1fr auto; align-items: end; margin-bottom: 24px; }
+    .archive--large .archive__head { grid-template-columns: 1fr auto auto; align-items: end; margin-bottom: 24px; }
     .archive--large .archive__head > .label:first-child { display: none; }
     .archive--large .archive__head h1 { font-size: clamp(2.8rem, 4.4vw, 4.6rem); }
-    .archive--large .archive__head > :nth-child(3) { padding-bottom: 8px; }
+    .archive--large .archive__head > :nth-child(3) { padding-bottom: 14px; }
     .archive--large .chips { margin-bottom: 28px; }
   }
   @media (max-width: 1100px) { .archive--large .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

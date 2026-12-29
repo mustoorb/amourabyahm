@@ -1,0 +1,20 @@
+---
+// The two ways to look at the Archive. Computers: Grid, or the canvas you drag around.
+// Phones have no canvas, so there it switches between large and small covers.
+const { view } = Astro.props;
+const here = (v: string) => (v === view ? 'true' : undefined);
+---
+
+<div class="size label" role="group" aria-label="View">
+  <a href="/archive" data-view-link aria-current={here('archive')}><span class="size__desk">Grid</span><span class="size__phone">Large</span></a>
+  <a href="/explore" data-view-link aria-current={here('explore')}><span class="size__desk">Explore</span><span class="size__phone">Small</span></a>
+</div>
+
+<style>
+  .size { display: inline-flex; border: 1px solid var(--line-2); border-radius: 999px; padding: 3px; background: rgba(12, 10, 9, 0.55); }
+  .size a { padding: 9px 16px; border-radius: 999px; color: var(--ink-2); transition: color 0.4s var(--ease); }
+  .size a[aria-current='true'] { background: var(--ink); color: var(--bg); }
+  @media (hover: hover) { .size a:not([aria-current]):hover { color: var(--ink); } }
+  .size__phone { display: none; }
+  @media (hover: none), (max-width: 760px) { .size__desk { display: none; } .size__phone { display: inline; } .size a { padding: 9px 14px; } }
+</style>

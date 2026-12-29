@@ -7,9 +7,11 @@ import Enquire from '../components/Enquire.astro';
 import Globe from '../components/Globe.astro';
 import Packages from '../components/Packages.astro';
 import Quotes from '../components/Quotes.astro';
+import Reels from '../components/Reels.astro';
 import Spiral from '../components/Spiral.astro';
 import Base from '../layouts/Base.astro';
 import { getCorridor, getSpiral, getStories } from '../lib/content.js';
+import { getReels } from '../lib/reels.js';
 import { getSite } from '../lib/site.js';
 
 const site = await getSite();
@@ -25,10 +27,12 @@ const whatsapp = site.whatsappUrl || '#enquire';
 const waAttrs = site.whatsappUrl ? { target: '_blank', rel: 'noopener' } : {};
 const pad = (n: number) => String(n).padStart(2, '0');
 // These sections exist only once real quotes / packages are published in the admin.
+const reels = await getReels();
 const showQuotes = site.quotes.length > 0;
 const showPackages = site.packages.length > 0;
 const sections = [
   ['#stories', 'Stories'],
+  ...(reels.length ? [['#reels', 'Reels']] : []),
   ...(showQuotes ? [['#words', 'Kind words']] : []),
   ['#where', 'Places'],
   ...(showPackages ? [['#packages', 'Packages']] : []),
@@ -60,6 +64,14 @@ const sections = [
       <span class="label label--dim">{all.length} stories in the archive</span>
       <span class="display display--sm">See every story <span aria-hidden="true">→</span></span>
     </a>
+
+    {
+      reels.length > 0 && (
+        <section class="band" id="reels" aria-label="Reels">
+          <Reels reels={reels} name={site.reelsName} title={site.reelsTitle} intro={site.reelsIntro} />
+        </section>
+      )
+    }
 
     {
       showQuotes && (

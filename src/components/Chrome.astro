@@ -5,7 +5,7 @@ import { getSite } from '../lib/site.js';
 
 interface Props {
   variant?: 'home' | 'page';
-  view?: 'gallery' | 'archive' | 'grid' | null;
+  view?: 'gallery' | 'archive' | null;
   /** Override where "Let's Talk" points (e.g. an on-page enquiry form). */
   talk?: string;
 }
@@ -13,7 +13,7 @@ const { variant = 'page', view = null, talk } = Astro.props;
 const site = await getSite();
 const talkHref = talk || AMOURA_CHAT_URL;
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
-const isWork = path === '/' || path.startsWith('/story') || path.startsWith('/archive') || path === '/grid';
+const isWork = path === '/' || path.startsWith('/story') || path === '/archive' || path === '/explore';
 const isGallery = path === '/' || path.startsWith('/story');
 const external = /^https?:/.test(talkHref);
 const talkAttrs = external ? { target: '_blank', rel: 'noopener' } : {};
@@ -54,8 +54,7 @@ const talkAttrs = external ? { target: '_blank', rel: 'noopener' } : {};
     view && (
       <div class="view-toggle label" role="group" aria-label="View">
         <a href="/" aria-current={view === 'gallery' ? 'true' : undefined}>Gallery</a>
-        <a href="/archive" data-view-link aria-current={view === 'archive' ? 'true' : undefined}>Archive</a>
-        <a href="/grid" data-view-link aria-current={view === 'grid' ? 'true' : undefined}>Grid</a>
+        <a href="/archive" aria-current={view === 'archive' ? 'true' : undefined}>Archive</a>
         <span class="view-toggle__thumb" data-view={view} aria-hidden="true" />
       </div>
     )
@@ -65,7 +64,7 @@ const talkAttrs = external ? { target: '_blank', rel: 'noopener' } : {};
 <!-- Phones: one thumb-reachable bar replaces the bottom links + view toggle. -->
 <nav class="tabbar label" aria-label="Primary">
   <a href="/" aria-current={isGallery ? 'page' : undefined}>Work</a>
-  <a href="/archive" aria-current={path === '/archive' || path === '/grid' ? 'page' : undefined}>Archive</a>
+  <a href="/archive" aria-current={path === '/archive' || path === '/explore' ? 'page' : undefined}>Archive</a>
   <a href="/about" aria-current={path === '/about' ? 'page' : undefined}>About</a>
   <a class="tabbar__talk" href={talkHref} {...talkAttrs}>Let’s Talk</a>
 </nav>
@@ -114,12 +113,11 @@ const talkAttrs = external ? { target: '_blank', rel: 'noopener' } : {};
   .nav a:hover, .nav a[aria-current='page'] { color: var(--ink); }
   .nav a[aria-current='page']::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--ink); }
 
-  .view-toggle { margin-bottom: var(--host-badge); position: relative; display: inline-grid; grid-template-columns: repeat(3, 1fr); text-align: center; border: 1px solid var(--line-2); border-radius: 999px; padding: 3px; background: rgba(12, 10, 9, 0.4); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .view-toggle { margin-bottom: var(--host-badge); position: relative; display: inline-grid; grid-template-columns: repeat(2, 1fr); text-align: center; border: 1px solid var(--line-2); border-radius: 999px; padding: 3px; background: rgba(12, 10, 9, 0.4); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
   .view-toggle a { position: relative; z-index: 1; padding: 8px 16px; border-radius: 999px; color: var(--ink-3); transition: color 0.5s var(--ease); }
   .view-toggle a[aria-current='true'] { color: var(--bg); }
-  .view-toggle__thumb { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / 3); border-radius: 999px; background: var(--ink); transition: transform 0.6s var(--ease); }
+  .view-toggle__thumb { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / 2); border-radius: 999px; background: var(--ink); transition: transform 0.6s var(--ease); }
   .view-toggle__thumb[data-view='archive'] { transform: translateX(100%); }
-  .view-toggle__thumb[data-view='grid'] { transform: translateX(200%); }
 
   .tabbar { display: none; }
 

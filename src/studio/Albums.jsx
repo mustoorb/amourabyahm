@@ -24,10 +24,10 @@ export default function AlbumsTool() {
 }
 
 export function Albums({ url, stories, dark }) {
-  const [key, setKey] = useState(saved), [albums, setAlbums] = useState(null), [note, setNote] = useState(''), [part, setPart] = useState(null), [busy, setBusy] = useState(false);
+  const [key, setKey] = useState(saved), [albums, setAlbums] = useState(null), [likesOn, setLikesOn] = useState(true), [note, setNote] = useState(''), [part, setPart] = useState(null), [busy, setBusy] = useState(false);
   const running = useRef(false);
   const ask = useCallback((what, body) => connect(url)(what, { ...body, key }), [url, key]);
-  const refresh = useCallback(async () => setAlbums((await ask('albums')).albums), [ask]);
+  const refresh = useCallback(async () => { const d = await ask('albums'); setAlbums(d.albums); setLikesOn(d.likesOn); }, [ask]);
   useEffect(() => { if (url && key) refresh().catch((e) => setNote(e.message)); }, [url, key, refresh]);
   useEffect(() => { const stay = (e) => running.current && e.preventDefault(); window.addEventListener('beforeunload', stay); return () => window.removeEventListener('beforeunload', stay); }, []);
 
@@ -47,6 +47,7 @@ export function Albums({ url, stories, dark }) {
 
   return page(<>
     <p>Each wedding gets its own private link. Family members scan their face and see only the photos they’re in.</p>
+    <label className="tick switch"><input type="checkbox" role="switch" checked={likesOn} disabled={busy} onChange={(e) => { const on = e.target.checked; setLikesOn(on); job(async () => { await ask('setLikes', { on }); return on ? 'Likes are on for every album.' : 'Likes are hidden on every album. The counts are kept.'; }); }} /> Guests can like photos</label>
     <form onSubmit={(e) => {
       e.preventDefault(); const f = e.target, v = Object.fromEntries(new FormData(f));
       job(async () => {
@@ -65,21 +66,21 @@ export function Albums({ url, stories, dark }) {
       <button disabled={busy}>Make album</button>
     </form>
     <div className="now" role="status">{note}{part != null && <i><b style={{ width: `${part * 100}%` }} /></i>}</div>
-    {albums.map((a) => <Album key={a.id} a={a} {...{ ask, job, busy, stories, setNote, setPart }} />)}
+    {albums.map((a) => <Album key={a.id} a={a} {...{ ask, job, busy, stories, likesOn, setNote, setPart }} />)}
     {!albums.length && <p>No albums yet.</p>}
   </>);
 }
 
 const Stories = ({ stories, value }) => <select name="story" defaultValue={value || ''}><option value="">All weddings</option>{stories.map((s) => <option key={s.slug} value={s.slug}>{s.title}</option>)}</select>;
 
-function Album({ a, ask, job, busy, stories, setNote, setPart }) {
+function Album({ a, ask, job, busy, stories, likesOn, setNote, setPart }) {
   const [copied, setCopied] = useState(false), [sure, setSure] = useState(false), [over, setOver] = useState(false);
   const link = `${location.origin}/find#${a.id}`, waiting = a.photos - a.scanned;
   const drop = (list) => { const files = [...list].filter((f) => /^image\/(jpeg|png|webp)$/.test(f.type)); if (files.length) job(() => add(ask, a.id, files, setNote, setPart)); else setNote('Those aren’t photos I can add. Use JPEG, PNG or WebP.'); };
   return (
     <section>
       <h2>{a.name}</h2>
-      <p>{a.scanned} photos ready{waiting > 0 && `, ${waiting} still to scan`} · {a.likes} {a.likes === 1 ? 'like' : 'likes'} · {a.ended ? 'Closed' : 'Open until'} {day(a.until)}</p>
+      <p>{a.scanned} photos ready{waiting > 0 && `, ${waiting} still to scan`}{likesOn && ` · ${a.likes} ${a.likes === 1 ? 'like' : 'likes'}`} · {a.ended ? 'Closed' : 'Open until'} {day(a.until)}</p>
       <label className={`drop${over ? ' drop--over' : ''}`} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); if (!busy) drop(e.dataTransfer.files); }}>
         <input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={busy} onChange={(e) => { drop(e.target.files); e.target.value = ''; }} />
         <span>Drop photos here, or press to choose them</span>
@@ -109,7 +110,7 @@ const css = `
 .albums section form{padding:0;border:0;margin:0}
 .albums label{display:grid;gap:6px;font-size:14px;color:var(--soft)}
 .albums input:not([type=checkbox],[type=file]),.albums select{font:inherit;font-size:16px;min-height:44px;width:100%;padding:8px 12px;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:6px}
-.albums .tick{display:flex;align-items:center;gap:10px}.albums .tick input{width:20px;height:20px}
+.albums .tick{display:flex;align-items:center;gap:10px}.albums .tick input{width:20px;height:20px}.albums .switch{padding:16px 0 0;color:var(--ink)}
 .albums button,.albums a{font:inherit;font-weight:500;min-height:44px;padding:9px 16px;border-radius:6px;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer;text-decoration:none;justify-self:start}
 .albums>form button{background:var(--go);border-color:var(--go);color:#fff}.albums--dark>form button{color:#0c0a09}
 .albums button:disabled{opacity:.45;cursor:default}.albums :focus-visible{outline:2px solid var(--go);outline-offset:2px}

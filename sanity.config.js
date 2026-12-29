@@ -27,6 +27,7 @@ export default defineConfig({
           .title('amoura')
           .items([
             S.documentTypeListItem('story').title('Weddings'),
+            S.documentTypeListItem('reel').title('Reels'),
             S.listItem()
               .title('Website text')
               .id(ONE)

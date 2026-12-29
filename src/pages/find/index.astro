@@ -65,6 +65,7 @@ const { finderUrl } = await getSite();
   .find__card canvas { display: block; width: 100%; transition: filter 0.2s; }
   .find.is-away canvas { filter: blur(24px); }
   .find__card div { display: grid; grid-template-columns: auto 1fr; }
+  .find__card button:only-child { grid-column: 1 / -1; }
   .find__card button { min-height: 48px; padding: 0 12px; font-size: 14px; color: var(--ink); }
   .find__like { display: inline-flex; align-items: center; gap: 7px; }
   .find__like svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.6; }
@@ -86,7 +87,6 @@ const { finderUrl } = await getSite();
 
 <script>
   import { faces, load, opened, pack } from '../../scripts/faces.js';
-  import { LOGO_PATHS } from '../../lib/logo.js';
   import { connect, day } from '../../scripts/finder.js';
   import { onPage } from '../../scripts/lifecycle.js';
 
@@ -113,6 +113,7 @@ const { finderUrl } = await getSite();
         $('title').textContent = a.name;
         $('line').textContent = `This album is private. It closes after ${day(a.until)}.`;
         $('scan').hidden = $('more').hidden = false;
+        likesOn = a.likes;
         if (a.story) { $('story').href = `/story/${a.story}`; $('story').textContent = 'See their wedding'; }
       } catch (e) { $('line').textContent = e.message; }
     })();
@@ -144,27 +145,29 @@ const { finderUrl } = await getSite();
       try { let id = localStorage.getItem('guest'); if (!id) localStorage.setItem('guest', (id = make())); return id; } catch { return make(); }
     })();
 
-    let hide = 0;
+    let hide = 0, likesOn = true;
     const toast = (t) => { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(hide); hide = window.setTimeout(() => ($('toast').hidden = true), 4500); };
 
-    // Previews carry the logo and can't be saved with a right-click or long press. Computers also report
+    // Previews can't be saved with a right-click or long press. Computers also report
     // some screenshot keys, so photos blur then. Phones never tell a website about screenshots.
     const away = new AbortController(), on = (el, ev, fn) => el.addEventListener(ev, fn, { signal: away.signal });
     const saveIt = 'Screenshots are lower quality. Tap “Save full size” to keep the real photo.';
     on($('grid'), 'contextmenu', (e) => { e.preventDefault(); toast(saveIt); });
     on($('grid'), 'dragstart', (e) => e.preventDefault());
     const blur = (v) => root.classList.toggle('is-away', v);
-    const keys = (e) => { if ($('found').hidden) return; if (e.key === 'PrintScreen' || (e.shiftKey && e.metaKey)) { blur(true); toast(saveIt); setTimeout(() => blur(false), 2500); } };
+    const keys = (e) => {
+      if ($('found').hidden || !(e.key === 'PrintScreen' || (e.shiftKey && e.metaKey))) return;
+      blur(true); toast(saveIt); setTimeout(() => blur(false), 2500);
+      // Windows copies the screen before a page hears the key, so replace the copy.
+      if (e.key === 'PrintScreen') navigator.clipboard?.writeText('amoura').catch(() => {});
+    };
     on(window, 'keydown', keys); on(window, 'keyup', keys);
     if (matchMedia('(pointer: fine)').matches) { on(window, 'blur', () => blur(true)); on(window, 'focus', () => blur(false)); }
 
-    const mark = new Path2D(); LOGO_PATHS.forEach((d) => mark.addPath(new Path2D(d)));
     async function preview(b64) {
       const p = await opened(b64), c = document.createElement('canvas'), g = c.getContext('2d');
       c.width = p.width; c.height = p.height; c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'A photo you’re in');
       g.drawImage(p, 0, 0);
-      const k = (p.width * 0.34) / 888; g.setTransform(k, 0, 0, k, p.width * 0.33, p.height * 0.86 - 152 * k);
-      g.fillStyle = 'rgba(255,255,255,.5)'; g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 8; g.fill(mark, 'evenodd');
       return c;
     }
 
@@ -178,7 +181,7 @@ const { finderUrl } = await getSite();
       f.className = 'find__card'; b.type = h.type = 'button'; b.textContent = 'Save full size';
       h.className = 'find__like'; h.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5S3.5 15.6 3.5 9.4A4.7 4.7 0 0 1 12 6.7a4.7 4.7 0 0 1 8.5 2.7c0 6.2-8.5 11.1-8.5 11.1Z"/></svg><span></span>';
       const heart = () => { h.setAttribute('aria-pressed', String(liked)); h.setAttribute('aria-label', `Like. ${likes} ${likes === 1 ? 'like' : 'likes'}`); h.lastElementChild.textContent = likes || ''; };
-      heart(); row.append(h, b); f.append(row);
+      heart(); row.append(...(likesOn ? [h] : []), b); f.append(row);
       let sending = false;
       h.onclick = async () => {
         if (sending) return; sending = true;

@@ -17,7 +17,8 @@ Every wedding comes from Sanity. If Sanity returns none, the build stops and Net
 |---|---|
 | `/` | **Home**: spiral opening → scroll-driven Memory Corridor (featured stories) → kind words, stats & venues, collections, how we work, enquiry form. |
 | `/story/<slug>` | **Story** — full-bleed hero, meta, masonry of photos + inline films, lightbox, “Next story →”. One static page per wedding. |
-| `/archive` | **Archive**: every story. On desktop it's an infinite canvas (drag/scroll, pinch or +/− to zoom). Phones get a two-up grid. Filter by tag (`?tag=Sunset` is shareable). |
+| `/archive` | **Archive**: every story as wide covers. Filter by tag (`?tag=Sunset` is shareable). |
+| `/explore` | The same stories on an infinite canvas (drag/scroll, pinch or +/− to zoom). Phones get small two-up covers. |
 | `/about` | **About** — studio, people, process, contact. |
 | `/admin` | **Sanity Studio** — live once `SANITY_PROJECT_ID` is set; a setup note until then. |
 | `/lab` | Hero-gallery concepts (not indexed): corridor tuning panel, scroll-story, memory wall. |
