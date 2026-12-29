@@ -1,0 +1,129 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+
+<Base title="Photo finder setup" noindex chrome="none">
+  <main class="setup page" data-setup>
+    <h1 class="display display--sm">Photo finder setup</h1>
+    <p data-status role="status">Opening…</p>
+
+    <form data-form hidden>
+      <label>Couple<input id="f-name" name="name" required maxlength="80" placeholder="Arwa &amp; Murtaza" /></label>
+      <label>Google Drive folder link<input id="f-folder" name="folder" required placeholder="https://drive.google.com/drive/folders/…" /></label>
+      <label>Album closes after<input id="f-until" name="until" type="date" required /></label>
+      <label class="check"><input id="f-ok" type="checkbox" required /><span>The couple agreed to guests finding themselves by face scan.</span></label>
+      <button class="pill pill--rose" type="submit">Open this album</button>
+    </form>
+
+    <div class="setup__bar" data-bar hidden><i></i></div>
+    <ul data-albums></ul>
+  </main>
+</Base>
+
+<style is:global>
+  .setup { max-width: 760px; display: grid; gap: 28px; padding-top: 48px; padding-bottom: calc(80px + var(--host-badge)); }
+  .setup p { margin: 0; color: var(--ink-2); }
+  .setup [hidden] { display: none; }
+  .setup form { display: grid; gap: 18px; }
+  .setup label { display: grid; gap: 8px; font-size: 14px; color: var(--ink-2); }
+  .setup input:not([type='checkbox']) { width: 100%; min-height: 48px; padding: 10px 14px; font: inherit; font-size: 16px; color: var(--ink); background: var(--bg-2); border: 1px solid var(--line-2); border-radius: 4px; }
+  .setup .check { grid-template-columns: 22px 1fr; align-items: center; }
+  .setup .check input { width: 20px; height: 20px; accent-color: var(--rose); }
+  .setup button { min-height: 46px; justify-self: start; }
+  .setup button:disabled { opacity: 0.45; }
+  .setup ul { list-style: none; margin: 0; padding: 0; display: grid; }
+  .setup li { display: grid; gap: 12px; padding: 24px 0; border-top: 1px solid var(--line); }
+  .setup li strong { font-family: var(--serif); font-style: italic; font-weight: 300; font-size: 28px; line-height: 1.1; }
+  .setup li div { display: flex; flex-wrap: wrap; gap: 10px; }
+  .setup li code { font-size: 13px; overflow-wrap: anywhere; color: var(--ink-2); }
+  .setup__bar { height: 3px; background: var(--line); }
+  .setup__bar i { display: block; height: 100%; width: 0; background: var(--rose); }
+</style>
+
+<script>
+  import { faces, load, opened, pack } from '../../scripts/faces.js';
+  import { ask, day, isOpen } from '../../scripts/finder.js';
+  import { onPage } from '../../scripts/lifecycle.js';
+
+  onPage(() => {
+    const root = document.querySelector('[data-setup]');
+    if (!root) return;
+    const $ = (n) => root.querySelector(`[data-${n}]`);
+    const say = (t) => ($('status').textContent = t);
+    const bar = (v) => { $('bar').hidden = v == null; $('bar').firstElementChild.style.width = `${(v || 0) * 100}%`; };
+    let key = location.hash.slice(1), busy = false;
+    try { if (key) { localStorage.setItem('finder-key', key); history.replaceState(history.state, '', location.pathname); } else key = localStorage.getItem('finder-key') || ''; } catch {}
+    const studio = (what, body) => ask(what, { ...body, key });
+    const leave = (e) => { if (busy) e.preventDefault(); };
+    window.addEventListener('beforeunload', leave);
+
+    const soon = new Date(Date.now() + 30 * 864e5);
+    $('form').until.value = `${soon.getFullYear()}-${String(soon.getMonth() + 1).padStart(2, '0')}-${String(soon.getDate()).padStart(2, '0')}`;
+
+    async function list() {
+      const { albums } = await studio('albums');
+      $('albums').replaceChildren(...albums.map((a) => {
+        const li = document.createElement('li'), row = document.createElement('div');
+        const add = (tag, text) => { const x = document.createElement(tag); x.textContent = text; li.append(x); return x; };
+        const btn = (text, run) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'pill'; b.textContent = text; b.onclick = () => run(b); row.append(b); };
+        const link = `${location.origin}/find#${a.id}`;
+        add('strong', a.name);
+        add('p', `${a.scanned} of ${a.photos} photos scanned. ${a.ended ? 'Closed' : 'Open until'} ${day(a.until)}.`);
+        add('code', link);
+        btn('Copy guest link', async (b) => { try { await navigator.clipboard.writeText(link); b.textContent = 'Copied'; } catch { b.textContent = 'Copy it from above'; } });
+        btn(a.scanned && a.scanned >= a.photos ? 'Check for new photos' : 'Scan photos', () => job(() => scan(a.id)));
+        btn('Close album', (b) => { if (b.dataset.sure) job(async () => { await studio('end', { album: a.id }); await list(); say(`${a.name} is closed and its face codes are deleted. The photos in Drive are untouched.`); }); else { b.dataset.sure = '1'; b.textContent = 'Tap again to close'; } });
+        li.append(row); return li;
+      }));
+    }
+
+    async function scan(album) {
+      say('Getting the face scanner ready…'); await load(bar);
+      say('Looking through the folder…'); const { total, todo } = await studio('todo', { album });
+      const left = [...todo], t0 = Date.now(); let done = 0, missed = 0, people = 0;
+      if (!todo.length) { bar(null); await list(); return say(total ? 'Every photo is already scanned.' : 'No photos in that folder.'); }
+      const worker = async () => {
+        for (;;) {
+          const ids = left.splice(0, 8); if (!ids.length) return;
+          let images;
+          try { ({ images } = await studio('look', { album, ids })); } catch { ({ images } = await studio('look', { album, ids })); }
+          const photos = {};
+          for (const [i, id] of ids.entries()) {
+            try { if (!images[i]) throw 0; const f = await faces(await opened(images[i]), { deep: true, min: 30 }); photos[id] = f.map((x) => pack(x.v)); people += f.length; }
+            catch { missed++; }
+            done++; bar(done / todo.length);
+            say(`Scanned ${done} of ${todo.length}. About ${Math.max(1, Math.round(((Date.now() - t0) / done) * (todo.length - done) / 60000))} min left. Keep this page open.`);
+          }
+          await studio('save', { album, photos });
+        }
+      };
+      await Promise.all([worker(), worker()]);
+      bar(null); await list();
+      say(`Done. ${people} faces found in ${done - missed} photos.${missed ? ` ${missed} couldn’t be read, so press Scan photos to try those again.` : ' The guest link is ready to send.'}`);
+    }
+
+    async function job(run) {
+      if (busy) return; busy = true;
+      root.querySelectorAll('button').forEach((b) => (b.disabled = true));
+      try { await run(); } catch (e) { bar(null); say(e.message); }
+      busy = false; root.querySelectorAll('button').forEach((b) => (b.disabled = false));
+    }
+
+    $('form').onsubmit = (e) => {
+      e.preventDefault(); const f = e.target;
+      job(async () => {
+        const { id, open } = await studio('create', { name: f['f-name'].value, folder: f.folder.value, until: f.until.value });
+        f['f-name'].value = f.folder.value = ''; f['f-ok'].checked = false;
+        await list(); await scan(id);
+        if (open) say(`${$('status').textContent} One warning: that Drive folder is open to anyone with its link. Set it to Restricted in Drive to keep the full album private.`);
+      });
+    };
+
+    (async () => {
+      if (!isOpen) return say('Not connected yet. The Google script’s link still has to be added to the website.');
+      if (!key) return say('Open this page with the private setup link from your Google script.');
+      try { await list(); $('form').hidden = false; say('Add a wedding folder, and guests can find themselves in it.'); } catch (e) { say(e.message); }
+    })();
+    return () => window.removeEventListener('beforeunload', leave);
+  });
+</script>

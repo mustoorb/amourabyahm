@@ -40,7 +40,7 @@ export default defineConfig({
   site: SITE,
   integrations: [
     ...studio,
-    sitemap({ filter: (page) => !/\/(admin|lab)(\/|$)/.test(new URL(page).pathname) }),
+    sitemap({ filter: (page) => !/\/(admin|lab|find)(\/|$)/.test(new URL(page).pathname) }),
   ],
   prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
   vite: { build: { chunkSizeWarningLimit: 900 } },

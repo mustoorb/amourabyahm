@@ -1,0 +1,165 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+
+<Base title="Your photos" description="Find the photos you’re in." noindex chrome="none">
+  <main class="find page" data-find>
+    <a class="find__logo" href="/">amoura®</a>
+
+    <header class="find__head">
+      <h1 class="display display--md" data-title>Your photos</h1>
+      <p class="find__line" data-line role="status">Opening the album…</p>
+    </header>
+
+    <section class="find__scan" data-scan hidden>
+      <div class="find__lens"><video data-video playsinline muted></video><p data-lens>Your camera shows here</p></div>
+      <div class="find__side">
+        <p>Look at the camera and we’ll show you only the photos you’re in.</p>
+        <p class="find__small">Your selfie stays on your phone. Only a code made from your face is sent to match the photos, and it isn’t kept. By scanning, you agree to this.</p>
+        <button class="pill pill--rose find__btn" type="button" data-go>Scan my face</button>
+        <p class="find__note" data-note role="status"></p>
+        <div class="find__bar" data-bar hidden><i></i></div>
+      </div>
+    </section>
+
+    <section data-found hidden>
+      <h2 class="display display--sm" data-count></h2>
+      <p class="find__small">Only photos we’re confident about are shown. If you wear glasses, scanning again without them can find more.</p>
+      <div class="find__grid" data-grid></div>
+    </section>
+  </main>
+</Base>
+
+<style is:global>
+  .find { display: grid; gap: 44px; align-content: start; min-height: 100svh; padding-top: max(24px, env(safe-area-inset-top)); padding-bottom: calc(80px + var(--host-badge)); }
+  .find [hidden], .find[hidden] { display: none; }
+  .find__logo { font-family: var(--serif); font-style: italic; font-size: 28px; justify-self: start; padding: 6px 0; }
+  .find__head { display: grid; gap: 14px; padding-top: 5vh; }
+  .find p { margin: 0; }
+  .find__line, .find__note { color: var(--ink-2); }
+  .find__side { max-width: 460px; }
+  .find h2 + p { margin-top: 12px; }
+  .find__small { color: var(--ink-2); font-size: 14px; max-width: 56ch; }
+  .find__scan { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 36px; align-items: center; }
+  .find__lens { position: relative; aspect-ratio: 4 / 5; border-radius: 170px; overflow: hidden; background: var(--bg-3); display: grid; place-items: center; }
+  .find__lens video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+  .find__lens p { color: var(--ink-2); font-size: 14px; }
+  .find__side { display: grid; gap: 18px; justify-items: start; }
+  .find__btn { min-height: 52px; padding: 0 26px; font-size: 12px; }
+  .find button:disabled { opacity: 0.45; cursor: default; }
+  .find__bar { width: 100%; max-width: 420px; height: 3px; background: var(--line); }
+  .find__bar i { display: block; height: 100%; width: 0; background: var(--rose); }
+  .find__grid { columns: 3 260px; column-gap: 16px; margin-top: 26px; }
+  .find__card { margin: 0 0 16px; break-inside: avoid; border-radius: 4px; overflow: hidden; background: var(--bg-3); min-height: 120px; }
+  .find__card img { width: 100%; }
+  .find__card button { width: 100%; min-height: 48px; font-size: 14px; color: var(--ink); }
+  @media (max-width: 760px) {
+    .find { gap: 26px; }
+    .find__head { padding-top: 0; }
+    .find__scan { grid-template-columns: 1fr; }
+    .find__lens { width: min(52vw, 240px); justify-self: center; }
+    .find__btn { width: 100%; justify-content: center; }
+    .find__grid { columns: 2; column-gap: 8px; }
+    .find__card { margin-bottom: 8px; }
+  }
+</style>
+
+<script>
+  import { faces, load, pack } from '../../scripts/faces.js';
+  import { ask, day, isOpen } from '../../scripts/finder.js';
+  import { onPage } from '../../scripts/lifecycle.js';
+
+  onPage(() => {
+    const root = document.querySelector('[data-find]');
+    if (!root) return;
+    const $ = (n) => root.querySelector(`[data-${n}]`);
+    const album = location.hash.slice(1);
+    const video = $('video'), go = $('go');
+    const urls = [];
+    let stream, gone = false;
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const note = (t) => ($('note').textContent = t);
+    const bar = (v) => { $('bar').hidden = v == null; $('bar').firstElementChild.style.width = `${(v || 0) * 100}%`; };
+    const stop = () => { stream?.getTracks().forEach((t) => t.stop()); stream = null; video.srcObject = null; $('lens').hidden = false; };
+    const reopen = () => location.reload();
+    window.addEventListener('hashchange', reopen);
+
+    (async () => {
+      if (!isOpen) return void ($('line').textContent = 'The photo finder isn’t open yet.');
+      if (!album) return void ($('line').textContent = 'Open this page with the link your couple or amoura sent you.');
+      try {
+        const a = await ask('album', { album });
+        $('title').textContent = a.name;
+        $('line').textContent = `This album is private. It closes after ${day(a.until)}.`;
+        $('scan').hidden = false;
+      } catch (e) { $('line').textContent = e.message; }
+    })();
+
+    async function look() {
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error('This app can’t use your camera. Open the link in Safari or Chrome.');
+      try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } } }); }
+      catch { throw new Error('We need your camera to find you. Allow it for this page, or open the link in Safari or Chrome.'); }
+      video.srcObject = stream; $('lens').hidden = true; await video.play();
+      note('Getting ready. The first time downloads about 11 MB.');
+      await load(bar); bar(null);
+      const got = [], c = document.createElement('canvas'); let why = 'We couldn’t see your face. Try again facing a window or a light.';
+      for (let tries = 0; got.length < 3 && tries < 40 && !gone; tries++) {
+        note(got.length ? 'Now turn your head a little.' : 'Look straight at the camera.');
+        c.width = video.videoWidth; c.height = video.videoHeight; c.getContext('2d').drawImage(video, 0, 0);
+        const f = (await faces(c)).sort((a, b) => b.px - a.px);
+        if (f[1] && f[1].px > f[0].px * 0.6) note((why = 'Only one person at a time, please. Then try again.'));
+        else if (f[0] && f[0].px < Math.min(c.width, c.height) * 0.2) note((why = 'Hold the phone closer to your face.'));
+        else if (f[0]) { got.push(pack(f[0].v)); await wait(500); continue; }
+        await wait(300);
+      }
+      if (!got.length) throw new Error(why);
+      return got;
+    }
+
+    const show = (b64) => { const u = URL.createObjectURL(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))])); urls.push(u); return u; };
+
+    function card(ticket) {
+      const f = document.createElement('figure'), b = document.createElement('button');
+      f.className = 'find__card'; b.type = 'button'; b.textContent = 'Save full size'; f.append(b);
+      let file;
+      const save = async () => {
+        if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+          try { await navigator.share({ files: [file] }); } catch (e) { if (e.name === 'NotAllowedError') { b.textContent = 'Ready. Tap to save'; return; } }
+        } else {
+          const u = URL.createObjectURL(file), a = Object.assign(document.createElement('a'), { href: u, download: file.name });
+          a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+        }
+        b.textContent = 'Save again';
+      };
+      b.onclick = async () => {
+        if (file) return save();
+        b.disabled = true; b.textContent = 'Getting the full size…';
+        try {
+          const o = await ask('original', { ticket });
+          file = new File([Uint8Array.from(atob(o.data), (c) => c.charCodeAt(0))], o.name, { type: o.type });
+          b.disabled = false; await save();
+        } catch (e) { b.disabled = false; b.textContent = e.message; }
+      };
+      return f;
+    }
+
+    go.onclick = async () => {
+      go.disabled = true; $('found').hidden = true;
+      try {
+        const mine = await look(); stop(); note('Finding your photos…');
+        const { photos } = await ask('match', { album, faces: mine });
+        note(''); go.textContent = 'Scan again';
+        $('found').hidden = false;
+        $('count').textContent = photos.length ? `You’re in ${photos.length} ${photos.length > 1 ? 'photos' : 'photo'}` : 'We didn’t find you this time';
+        const cards = photos.map(card); $('grid').replaceChildren(...cards);
+        $('found').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        for (let i = 0; i < photos.length && !gone; i += 8) {
+          const { images } = await ask('preview', { tickets: photos.slice(i, i + 8) });
+          images.forEach((b, k) => { if (b) cards[i + k].prepend(Object.assign(new Image(), { src: show(b), alt: 'A photo you’re in' })); });
+        }
+      } catch (e) { note(e.message); }
+      stop(); bar(null); go.disabled = false;
+    };
+    return () => { gone = true; stop(); urls.forEach(URL.revokeObjectURL); window.removeEventListener('hashchange', reopen); };
+  });
+</script>

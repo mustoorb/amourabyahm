@@ -28,6 +28,9 @@ export const WHATSAPP_NUMBER = read('PUBLIC_WHATSAPP_NUMBER', '94724225253').rep
 /** Pre-filled first message for WhatsApp. */
 export const WHATSAPP_MESSAGE = 'Hello amoura — we’re getting married and would love to talk.';
 
+/** The photo finder's Google script (its web app link). While empty, /find says it isn't open yet. */
+export const FINDER_URL = read('PUBLIC_FINDER_URL', '');
+
 /** Brand strings used across the chrome. */
 export const BRAND = {
   name: 'amoura',

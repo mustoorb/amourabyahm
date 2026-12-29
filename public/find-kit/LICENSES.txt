@@ -1,0 +1,4 @@
+onnxruntime-web (ort.mjs, glue.mjs, engine.bin): MIT, Copyright (c) Microsoft Corporation
+YuNet face detector (detect.bin): MIT, Copyright (c) 2020 Shiqi Yu, via OpenCV Zoo
+SFace faceprints (print.bin): Apache License 2.0, via OpenCV Zoo
+The .bin files are gzipped, otherwise unchanged.
