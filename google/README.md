@@ -4,7 +4,7 @@ Do this once, on a computer, in the Google account that holds the wedding folder
 
 1. Open https://script.google.com and press **New project**.
 2. Delete what is there, paste everything from `photo-finder.gs`, and press save.
-3. On the left, next to **Services**, press **+**, choose **Drive API**, press **Add**.
+3. On the left, next to **Services**, press **+**, choose **Drive API**, press **Add**. If the **+** does nothing: **Project Settings** (gear) → tick **Show "appsscript.json" manifest file in editor**, go back to the editor, open `appsscript.json`, replace everything in it with this folder's `appsscript.json`, and save.
 4. At the top choose **setup**, press **Run**, and allow it. Google says the app isn't verified because you wrote it yourself: press **Advanced**, then **Go to (project name)**.
 5. The log shows your **private setup link**. Save it somewhere safe and don't share it.
 6. Press **Deploy → New deployment → Web app**. Set **Execute as: Me** and **Who has access: Anyone**, then **Deploy**.
