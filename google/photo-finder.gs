@@ -39,7 +39,7 @@ class Say extends Error {}
 
 /* ---------- What a guest can do ---------- */
 const GUEST = {
-  album: (q) => { const a = live(q.album); return { name: a.name, until: a.until }; },
+  album: (q) => { const a = live(q.album); return { name: a.name, until: a.until, story: a.story || '' }; },
 
   match: (q) => {
     const a = live(q.album);
@@ -49,16 +49,28 @@ const GUEST = {
     if (n >= PER_HOUR) throw new Say('Lots of guests are looking right now. Please try again in a little while.');
     c.put(k, String(n + 1), 3600);
     const exp = Math.min(Date.now() + 6 * 3600e3, ends(a.until)), hits = [];
-    const photos = read(a.file).photos;
+    const { photos, likes = {} } = read(a.file), me = person(q.me);
     for (const id in photos) {
       let best = -1;
       for (const f of photos[id]) { const v = vector(f); for (const m of mine) best = Math.max(best, dot(m, v)); }
       if (best >= SURE) hits.push([best, id]);
     }
-    return { photos: hits.sort((x, y) => y[0] - x[0]).map(([, id]) => ticket(q.album, id, exp)) };
+    return { photos: hits.sort((x, y) => y[0] - x[0]).map(([, id]) => ({ ticket: ticket(q.album, id, exp), likes: (likes[id] || []).length, liked: (likes[id] || []).includes(me) })) };
   },
 
   preview: (q) => ({ images: pictures((q.tickets || []).slice(0, 8).map(check), 900) }),
+
+  /** One like per phone. Only people who can see a photo can like it. */
+  like: (q) => {
+    const id = check(q.ticket), album = q.ticket.split('.')[0], me = person(q.me);
+    if (!me) throw new Say('Your like did not go through. Please try again.');
+    return change(album, (d) => {
+      d.likes = d.likes || {};
+      const had = d.likes[id] || [], rest = had.filter((x) => x !== me);
+      d.likes[id] = q.on && rest.length < 1000 ? rest.concat(me) : rest;
+      return { likes: d.likes[id].length, liked: d.likes[id].includes(me) };
+    });
+  },
 
   original: (q) => {
     const f = DriveApp.getFileById(check(q.ticket));
@@ -71,40 +83,41 @@ const GUEST = {
 /* ---------- What the studio can do ---------- */
 const STUDIO = {
   albums: () => ({
-    albums: ids().map((id) => { const a = meta(id); return { id, name: a.name, until: a.until, photos: a.photos || 0, scanned: a.scanned || 0, ended: Date.now() > ends(a.until) }; }),
+    albums: ids().map((id) => { const a = meta(id); return { id, name: a.name, until: a.until, photos: a.photos || 0, scanned: a.scanned || 0, likes: a.likes || 0, story: a.story || '', folder: `https://drive.google.com/drive/folders/${a.folder}`, ended: Date.now() > ends(a.until) }; }),
   }),
 
   create: (q) => {
-    const folder = (/[-\w]{20,}/.exec(String(q.folder || '')) || [])[0], name = String(q.name || '').trim().slice(0, 80);
+    let folder = (/[-\w]{20,}/.exec(String(q.folder || '')) || [])[0];
+    const name = String(q.name || '').trim().slice(0, 80);
     if (!name) throw new Say('Add the couple’s names.');
-    if (!folder) throw new Say('That is not a Google Drive folder link.');
+    if (q.folder && !folder) throw new Say('That is not a Google Drive folder link.');
     checkDate(q.until);
+    if (!folder) folder = DriveApp.createFolder(`${name} (amoura album)`).getId(); // private, like any new folder
     const open = shared(folder), id = random().slice(0, 20);
     const file = DriveApp.getFolderById(props().getProperty('store')).createFile(`${name} ${id}.json`, JSON.stringify({ photos: {} }), 'application/json').getId();
-    props().setProperty(`a_${id}`, JSON.stringify({ name, folder, file, until: q.until }));
+    props().setProperty(`a_${id}`, JSON.stringify({ name, folder, file, until: q.until, story: slug(q.story) }));
     return { id, open };
   },
 
-  extend: (q) => { checkDate(q.until); const a = meta(q.album); a.until = q.until; props().setProperty(`a_${q.album}`, JSON.stringify(a)); return { ok: true }; },
+  edit: (q) => { checkDate(q.until); keep(q.album, { until: q.until, story: slug(q.story) }); return { ok: true }; },
+
+  /** A photo dropped into the admin goes into the album's own Drive folder, untouched. */
+  upload: (q) => {
+    const a = meta(q.album);
+    if (!/^image\//.test(q.type)) throw new Say('Only photos can be added.');
+    return { id: DriveApp.getFolderById(a.folder).createFile(Utilities.newBlob(Utilities.base64Decode(q.data), q.type, String(q.name).slice(0, 200))).getId() };
+  },
 
   /** Photos still to be scanned. Includes folders inside the folder. */
   todo: (q) => {
     const a = meta(q.album), done = read(a.file).photos, all = images(a.folder);
-    a.photos = all.length; a.scanned = all.filter((id) => done[id]).length; props().setProperty(`a_${q.album}`, JSON.stringify(a));
-    return { total: all.length, todo: all.filter((id) => !done[id]) };
+    keep(q.album, { photos: all.length, scanned: all.filter((x) => done[x.id]).length });
+    return { total: all.length, todo: all.filter((x) => !done[x.id]).map((x) => x.id), names: all.map((x) => x.name) };
   },
 
   look: (q) => { meta(q.album); return { images: pictures((q.ids || []).slice(0, 8), 2048) }; },
 
-  save: (q) => {
-    const lock = LockService.getScriptLock(); lock.waitLock(30000);
-    try {
-      const a = meta(q.album), d = read(a.file); Object.assign(d.photos, q.photos);
-      DriveApp.getFileById(a.file).setContent(JSON.stringify(d));
-      a.scanned = Object.keys(d.photos).length; props().setProperty(`a_${q.album}`, JSON.stringify(a));
-      return { scanned: a.scanned };
-    } finally { lock.releaseLock(); }
-  },
+  save: (q) => change(q.album, (d) => { Object.assign(d.photos, q.photos); return { scanned: Object.keys(d.photos).length }; }),
 
   end: (q) => { drop(q.album); return { ok: true }; },
 };
@@ -113,6 +126,20 @@ const STUDIO = {
 function cleanUp() { ids().forEach((id) => { if (Date.now() > ends(meta(id).until)) drop(id); }); }
 function drop(id) { const a = meta(id); try { Drive.Files.remove(a.file); } catch (e) { DriveApp.getFileById(a.file).setContent('{"photos":{}}').setTrashed(true); } props().deleteProperty(`a_${id}`); }
 
+/** Changes an album's file one person at a time, so nothing is lost when many guests like at once. */
+function change(album, run) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(25000)) throw new Say('Busy for a moment. Please try again.');
+  try {
+    const a = meta(album), d = read(a.file), out = run(d), scanned = Object.keys(d.photos).length;
+    DriveApp.getFileById(a.file).setContent(JSON.stringify(d));
+    keep(album, { scanned, photos: Math.max(a.photos || 0, scanned), likes: Object.values(d.likes || {}).reduce((n, x) => n + x.length, 0) });
+    return out;
+  } finally { lock.releaseLock(); }
+}
+const keep = (album, more) => props().setProperty(`a_${album}`, JSON.stringify(Object.assign(meta(album), more)));
+const person = (s) => (/^[a-z0-9]{12}$/.test(s) ? s : '');
+const slug = (s) => (/^[a-z0-9-]{1,96}$/.test(s) ? s : '');
 const ids = () => props().getKeys().filter((k) => k.startsWith('a_')).map((k) => k.slice(2));
 const ends = (d) => new Date(`${d}T23:59:59+05:30`).getTime();
 const checkDate = (d) => { if (!/^\d{4}-\d\d-\d\d$/.test(d) || !(ends(d) > Date.now())) throw new Say('Choose a closing date in the future.'); };
@@ -149,8 +176,8 @@ function images(folder) {
   while (next.length) {
     const f = next.shift(); if (seen[f]) continue; seen[f] = 1; let pageToken;
     do {
-      const r = Drive.Files.list({ q: `'${f}' in parents and trashed = false and (mimeType contains 'image/' or mimeType = 'application/vnd.google-apps.folder')`, fields: 'nextPageToken, files(id,mimeType)', pageSize: 1000, orderBy: 'name', pageToken, supportsAllDrives: true, includeItemsFromAllDrives: true });
-      for (const x of r.files || []) (x.mimeType === 'application/vnd.google-apps.folder' ? next : out).push(x.id);
+      const r = Drive.Files.list({ q: `'${f}' in parents and trashed = false and (mimeType contains 'image/' or mimeType = 'application/vnd.google-apps.folder')`, fields: 'nextPageToken, files(id,name,mimeType)', pageSize: 1000, orderBy: 'name', pageToken, supportsAllDrives: true, includeItemsFromAllDrives: true });
+      for (const x of r.files || []) { if (x.mimeType === 'application/vnd.google-apps.folder') next.push(x.id); else out.push({ id: x.id, name: x.name }); }
       pageToken = r.nextPageToken;
     } while (pageToken);
   }

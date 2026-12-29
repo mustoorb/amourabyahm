@@ -14,4 +14,8 @@ After changing the script: **Deploy → Manage deployments → Edit → New vers
 
 ## Each wedding
 
-Open the private setup link, add the couple, their Drive folder link and a closing date, and keep the page open while it scans. Send guests the link it gives you. Leave the Drive folder on **Restricted**.
+1. Open the private setup link once on each computer you use. It connects that computer.
+2. Go to `/admin` → **Photo albums**, make the album, and drop the photos in, or paste a Drive folder link.
+3. Press **Copy family link** or **Send on WhatsApp**. Leave the Drive folder on **Restricted**.
+
+When the album closes, its face codes and likes are deleted. The photos stay in Drive.

@@ -4,6 +4,7 @@ import { defineConfig } from 'sanity';
 import { structureTool } from 'sanity/structure';
 import { SANITY_DATASET, SANITY_PROJECT_ID } from './src/lib/config.js';
 import { LOGO_PATHS } from './src/lib/logo.js';
+import AlbumsTool from './src/studio/Albums.jsx';
 import { schemaTypes } from './src/schemaTypes/index.js';
 
 /** There is exactly one "Website text" page: it can be edited, never duplicated or deleted. */
@@ -34,6 +35,7 @@ export default defineConfig({
           ]),
     }),
   ],
+  tools: (prev) => [...prev, { name: 'albums', title: 'Photo albums', component: AlbumsTool }],
   schema: { types: schemaTypes },
   document: {
     newDocumentOptions: (prev) => prev.filter((t) => t.templateId !== ONE),

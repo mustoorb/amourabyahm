@@ -31,6 +31,12 @@ const { finderUrl } = await getSite();
       <p class="find__small">Only photos we’re confident about are shown. If you wear glasses, scanning again without them can find more.</p>
       <div class="find__grid" data-grid></div>
     </section>
+
+    <section class="find__more" data-more hidden>
+      <button class="pill" type="button" data-share>Share with family</button>
+      <a class="pill" href="/" data-story>See our weddings</a>
+    </section>
+    <p class="find__toast" data-toast role="status" hidden></p>
   </main>
 </Base>
 
@@ -55,8 +61,18 @@ const { finderUrl } = await getSite();
   .find__bar i { display: block; height: 100%; width: 0; background: var(--rose); }
   .find__grid { columns: 3 260px; column-gap: 16px; margin-top: 26px; }
   .find__card { margin: 0 0 16px; break-inside: avoid; border-radius: 4px; overflow: hidden; background: var(--bg-3); min-height: 120px; }
-  .find__card img { width: 100%; }
-  .find__card button { width: 100%; min-height: 48px; font-size: 14px; color: var(--ink); }
+  .find__card { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .find__card canvas { display: block; width: 100%; transition: filter 0.2s; }
+  .find.is-away canvas { filter: blur(24px); }
+  .find__card div { display: grid; grid-template-columns: auto 1fr; }
+  .find__card button { min-height: 48px; padding: 0 12px; font-size: 14px; color: var(--ink); }
+  .find__like { display: inline-flex; align-items: center; gap: 7px; }
+  .find__like svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+  .find__like[aria-pressed='true'] svg { fill: var(--rose); stroke: var(--rose); }
+  .find__more { display: flex; flex-wrap: wrap; gap: 12px; }
+  .find__more .pill { height: 46px; }
+  .find__toast { position: fixed; left: 50%; bottom: calc(24px + var(--host-badge)); transform: translateX(-50%); z-index: 90; width: max-content; max-width: calc(100vw - 32px); padding: 14px 20px; border-radius: 12px; background: var(--ink); color: var(--bg); font-weight: 400; }
+  @media print { .find { visibility: hidden; } }
   @media (max-width: 760px) {
     .find { gap: 26px; }
     .find__head { padding-top: 0; }
@@ -69,7 +85,8 @@ const { finderUrl } = await getSite();
 </style>
 
 <script>
-  import { faces, load, pack } from '../../scripts/faces.js';
+  import { faces, load, opened, pack } from '../../scripts/faces.js';
+  import { LOGO_PATHS } from '../../lib/logo.js';
   import { connect, day } from '../../scripts/finder.js';
   import { onPage } from '../../scripts/lifecycle.js';
 
@@ -80,7 +97,6 @@ const { finderUrl } = await getSite();
     const $ = (n) => root.querySelector(`[data-${n}]`);
     const album = location.hash.slice(1);
     const video = $('video'), go = $('go');
-    const urls = [];
     let stream, gone = false;
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const note = (t) => ($('note').textContent = t);
@@ -96,7 +112,8 @@ const { finderUrl } = await getSite();
         const a = await ask('album', { album });
         $('title').textContent = a.name;
         $('line').textContent = `This album is private. It closes after ${day(a.until)}.`;
-        $('scan').hidden = false;
+        $('scan').hidden = $('more').hidden = false;
+        if (a.story) { $('story').href = `/story/${a.story}`; $('story').textContent = 'See their wedding'; }
       } catch (e) { $('line').textContent = e.message; }
     })();
 
@@ -121,11 +138,54 @@ const { finderUrl } = await getSite();
       return got;
     }
 
-    const show = (b64) => { const u = URL.createObjectURL(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))])); urls.push(u); return u; };
+    /** One random id for this phone, so a like counts once and can be taken back. */
+    const me = (() => {
+      const make = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (x) => (x % 36).toString(36)).join('');
+      try { let id = localStorage.getItem('guest'); if (!id) localStorage.setItem('guest', (id = make())); return id; } catch { return make(); }
+    })();
 
-    function card(ticket) {
-      const f = document.createElement('figure'), b = document.createElement('button');
-      f.className = 'find__card'; b.type = 'button'; b.textContent = 'Save full size'; f.append(b);
+    let hide = 0;
+    const toast = (t) => { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(hide); hide = window.setTimeout(() => ($('toast').hidden = true), 4500); };
+
+    // Previews carry the logo and can't be saved with a right-click or long press. Computers also report
+    // some screenshot keys, so photos blur then. Phones never tell a website about screenshots.
+    const away = new AbortController(), on = (el, ev, fn) => el.addEventListener(ev, fn, { signal: away.signal });
+    const saveIt = 'Screenshots are lower quality. Tap “Save full size” to keep the real photo.';
+    on($('grid'), 'contextmenu', (e) => { e.preventDefault(); toast(saveIt); });
+    on($('grid'), 'dragstart', (e) => e.preventDefault());
+    const blur = (v) => root.classList.toggle('is-away', v);
+    const keys = (e) => { if ($('found').hidden) return; if (e.key === 'PrintScreen' || (e.shiftKey && e.metaKey)) { blur(true); toast(saveIt); setTimeout(() => blur(false), 2500); } };
+    on(window, 'keydown', keys); on(window, 'keyup', keys);
+    if (matchMedia('(pointer: fine)').matches) { on(window, 'blur', () => blur(true)); on(window, 'focus', () => blur(false)); }
+
+    const mark = new Path2D(); LOGO_PATHS.forEach((d) => mark.addPath(new Path2D(d)));
+    async function preview(b64) {
+      const p = await opened(b64), c = document.createElement('canvas'), g = c.getContext('2d');
+      c.width = p.width; c.height = p.height; c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'A photo you’re in');
+      g.drawImage(p, 0, 0);
+      const k = (p.width * 0.34) / 888; g.setTransform(k, 0, 0, k, p.width * 0.33, p.height * 0.86 - 152 * k);
+      g.fillStyle = 'rgba(255,255,255,.5)'; g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 8; g.fill(mark, 'evenodd');
+      return c;
+    }
+
+    $('share').onclick = async () => {
+      const text = `${$('title').textContent}: find the photos you’re in`;
+      try { if (navigator.share) await navigator.share({ title: text, text, url: location.href }); else { await navigator.clipboard.writeText(location.href); toast('Link copied.'); } } catch (e) { if (e.name !== 'AbortError') toast('Copy the link from the address bar.'); }
+    };
+
+    function card({ ticket, likes, liked }) {
+      const f = document.createElement('figure'), row = document.createElement('div'), b = document.createElement('button'), h = document.createElement('button');
+      f.className = 'find__card'; b.type = h.type = 'button'; b.textContent = 'Save full size';
+      h.className = 'find__like'; h.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5S3.5 15.6 3.5 9.4A4.7 4.7 0 0 1 12 6.7a4.7 4.7 0 0 1 8.5 2.7c0 6.2-8.5 11.1-8.5 11.1Z"/></svg><span></span>';
+      const heart = () => { h.setAttribute('aria-pressed', String(liked)); h.setAttribute('aria-label', `Like. ${likes} ${likes === 1 ? 'like' : 'likes'}`); h.lastElementChild.textContent = likes || ''; };
+      heart(); row.append(h, b); f.append(row);
+      let sending = false;
+      h.onclick = async () => {
+        if (sending) return; sending = true;
+        const was = [likes, liked]; liked = !liked; likes += liked ? 1 : -1; heart();
+        try { ({ likes, liked } = await ask('like', { ticket, me, on: liked })); } catch (e) { [likes, liked] = was; toast(e.message); }
+        heart(); sending = false;
+      };
       let file;
       const save = async () => {
         if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
@@ -152,19 +212,19 @@ const { finderUrl } = await getSite();
       go.disabled = true; $('found').hidden = true;
       try {
         const mine = await look(); stop(); note('Finding your photos…');
-        const { photos } = await ask('match', { album, faces: mine });
+        const { photos } = await ask('match', { album, faces: mine, me });
         note(''); go.textContent = 'Scan again';
         $('found').hidden = false;
         $('count').textContent = photos.length ? `You’re in ${photos.length} ${photos.length > 1 ? 'photos' : 'photo'}` : 'We didn’t find you this time';
         const cards = photos.map(card); $('grid').replaceChildren(...cards);
         $('found').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
         for (let i = 0; i < photos.length && !gone; i += 8) {
-          const { images } = await ask('preview', { tickets: photos.slice(i, i + 8) });
-          images.forEach((b, k) => { if (b) cards[i + k].prepend(Object.assign(new Image(), { src: show(b), alt: 'A photo you’re in' })); });
+          const { images } = await ask('preview', { tickets: photos.slice(i, i + 8).map((p) => p.ticket) });
+          for (const [k, b] of images.entries()) if (b) cards[i + k].prepend(await preview(b));
         }
       } catch (e) { note(e.message); }
       stop(); bar(null); go.disabled = false;
     };
-    return () => { gone = true; stop(); urls.forEach(URL.revokeObjectURL); window.removeEventListener('hashchange', reopen); };
+    return () => { gone = true; stop(); away.abort(); window.removeEventListener('hashchange', reopen); };
   });
 </script>
